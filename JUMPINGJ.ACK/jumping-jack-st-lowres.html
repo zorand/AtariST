@@ -10,7 +10,7 @@
 <style>
   html,body{margin:0;height:100%;background:#111;color:#aaa;font-family:monospace;overscroll-behavior:none;overflow:hidden}
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-  #app{height:100vh;height:100dvh;box-sizing:border-box;display:grid;gap:6px;
+  #app{height:100vh;height:100dvh;box-sizing:border-box;display:grid;gap:6px;touch-action:none;
        padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
        grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
        grid-template-areas:"top top" "game game" "jump move" "hint hint"}
@@ -60,7 +60,7 @@
   <div id="ctl-jump" class="ctl"><button class="big jump" data-k="jump" aria-label="Jump"></button></div>
   <div id="ctl-move" class="ctl"><button class="big" data-k="left" aria-label="Left"></button><button class="big" data-k="right" aria-label="Right"></button></div>
   <div class="hint">Left: O N 7 ← · Right: P M 9 → · Jump: Space 8 Enter ↑ / right mouse · Mouse moves walk<br>
-  HELP = H or F1 · PAUSE = Esc (also restarts after game over) · Touch: drag ←/→ to walk, swipe ↑ to jump</div>
+  HELP = H or F1 · PAUSE = Esc (also restarts after game over) · Touch: drag ←/→ anywhere to walk, swipe ↑ anywhere to jump</div>
 </div>
 
 <script>
@@ -732,42 +732,43 @@ function toScreen(e) {
   return { x: Math.floor((e.clientX - r.left) * SW / r.width), y: Math.floor((e.clientY - r.top) * SH / r.height) };
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
-let touch = null;                                   // active finger on the playfield
-cv.addEventListener('pointermove', e => {
-  if (e.pointerType === 'mouse') { mx = Math.max(0, Math.min(SW - 1, toScreen(e).x)); return; }
+// ===== Touch: the whole screen (except buttons) is a gesture surface =====
+// Drag left/right anywhere -> walk, like the 1993 mouse: a nudge starts Jack walking, he keeps going while
+// the finger rests, a small move back stops him, a bigger one turns him round; lifting stops.
+// Swipe up anywhere -> jump. Measured in screen pixels from an anchor, so it works off the playfield too.
+let touch = null;
+const T_START = 8, T_STOP = 5, T_SWIPE = 28;
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mx = Math.max(0, Math.min(SW - 1, toScreen(e).x)); });
+appEl.addEventListener('pointerdown', e => {
+  if (e.pointerType === 'mouse' || e.target.closest('button')) return;
+  e.preventDefault(); ensureAC();
+  touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, anchor: e.clientX, swiped: false };
+  walk = 0;
+  try { appEl.setPointerCapture(e.pointerId); } catch (err) {}
+  if (helpflag) { helpflag = FALSE; return; }
+  if (overflag) { if (performance.now() >= gameOverAt) gameover(); return; }
+  if (!hidden) hide_mouse();
+});
+appEl.addEventListener('pointermove', e => {
   if (!touch || e.pointerId !== touch.id) return;
   e.preventDefault();
-  const dy = touch.y0 - e.clientY, dx = e.clientX - touch.x0;
-  if (!touch.swiped && dy > 28 && dy > 1.5 * Math.abs(dx)) {   // swipe up -> jump
-    touch.swiped = true; walk = 0; mxold = mx;
+  const dy = touch.y0 - e.clientY, dx = e.clientX - touch.x0, x = e.clientX, a = touch.anchor;
+  if (!touch.swiped && dy > T_SWIPE && dy > 1.5 * Math.abs(dx)) {          // swipe up -> jump
+    touch.swiped = true; walk = 0;
     if (hidden && !overflag && !helpflag) { keyclick(); jumpQ = TRUE; }
     return;
   }
   if (touch.swiped) return;
-  // horizontal drag steers like the 1993 mouse: a nudge starts walking that keeps going while the finger
-  // rests; a small move back stops, a bigger one turns around. Measured from an anchor, not per tick,
-  // because a finger moves more slowly than a flicked mouse.
-  mx = Math.max(0, Math.min(SW - 1, toScreen(e).x));
-  const a = touch.anchor;
-  if (walk === 0) { if (mx >= a + 6) { walk = 1; touch.anchor = mx; } else if (mx <= a - 6) { walk = 2; touch.anchor = mx; } }
-  else if (walk === 1) { if (mx > a) touch.anchor = mx; else if (mx <= a - 4) { walk = 0; touch.anchor = mx; } }
-  else if (walk === 2) { if (mx < a) touch.anchor = mx; else if (mx >= a + 4) { walk = 0; touch.anchor = mx; } }
+  if (walk === 0) { if (x >= a + T_START) { walk = 1; touch.anchor = x; } else if (x <= a - T_START) { walk = 2; touch.anchor = x; } }
+  else if (walk === 1) { if (x > a) touch.anchor = x; else if (x <= a - T_STOP) { walk = 0; touch.anchor = x; } }
+  else if (walk === 2) { if (x < a) touch.anchor = x; else if (x >= a + T_STOP) { walk = 0; touch.anchor = x; } }
 });
 const endTouch = e => { if (touch && e.pointerId === touch.id) { touch = null; walk = 0; mxold = mx; } };
-cv.addEventListener('pointerup', endTouch); cv.addEventListener('pointercancel', endTouch);
+appEl.addEventListener('pointerup', endTouch); appEl.addEventListener('pointercancel', endTouch);
 cv.addEventListener('pointerdown', e => {
   ensureAC();
   const p = toScreen(e);
-  if (e.pointerType !== 'mouse') {
-    mx = mxold = Math.max(0, Math.min(SW - 1, p.x)); walk = 0;
-    touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, swiped: false, anchor: mx };
-    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
-    e.preventDefault();
-    if (helpflag) { helpflag = FALSE; return; }
-    if (overflag) { if (performance.now() >= gameOverAt) gameover(); return; }
-    if (!hidden) hide_mouse();
-    return;
-  }
+  if (e.pointerType !== 'mouse') return;                      // touch: see the app-wide gesture handler
   if (aboutOpen) { const b = aboutOK(); if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) aboutOpen = FALSE; return; }
   if (helpflag) { helpflag = FALSE; return; }
   if (e.button === 2) { if (overflag) gameover(); else if (hidden) rightBtn = TRUE; }
