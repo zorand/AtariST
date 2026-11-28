@@ -13,5 +13,5 @@ Jumping Jack V0.9
 ▶ [Jumping Jack, browser remake](https://zorand.github.io/AtariST/JUMPINGJ.ACK/jumping-jack-st.html)
 (original 1993 sprites from `JUMPING.H`, game logic ported from `JUMPING.C`, rebuilt with Claude)
 
-▶ [Jumping Jack, browser lowres colour remake](https://zorand.github.io/AtariST/JUMPINGJ.ACK/2026-skocko-atari-st-lowres.html)
+▶ [Skakutavi Mrbin, browser lowres colour remake](https://zorand.github.io/AtariST/JUMPINGJ.ACK/2026-skakutavi-mrbin-atariST-lowres.html)
 (original 1993 sprites from `JUMPING.H`, music by Claude based on Zoran's ideas, game logic ported from `JUMPING.C`, rebuilt with Claude)

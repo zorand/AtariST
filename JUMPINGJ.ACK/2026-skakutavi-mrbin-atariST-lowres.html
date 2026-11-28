@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#111111">
-<title>Skočko — KRC Games 1993 / 2026</title>
+<title>Skakutavi Mrbin — KRC Games 1993 / 2026</title>
 <style>
   html,body{margin:0;height:100%;background:#111;color:#aaa;font-family:monospace;overscroll-behavior:none;overflow:hidden}
   body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -905,7 +905,7 @@ function drawWindow() {
   // mover bar stripes
   g.fillStyle = '#000';
   for (let y = WY + 3; y < WY + TITLE_H - 1; y += 2) g.fillRect(WX + TITLE_H + 2, y, MAXX - TITLE_H - 4, 1);
-  const title = ' Skocko - KRC Games 1993/2026 ';
+  const title = ' Skakutavi Mrbin - KRC Games 1993/2026 ';
   g.font = FONT; const tw = Math.ceil(g.measureText(title).width);
   const tx = WX + Math.floor((MAXX - tw) / 2);
   g.fillStyle = '#fff'; g.fillRect(tx, WY + 2, tw, TITLE_H - 3);
@@ -992,7 +992,7 @@ paintButtons();
 
 // ===== Splash: KRC logo, the remake credit, and two lines lifted pixel-for-pixel from the 1993 bitmap =====
 // 5x7 pixel font on an 11-row cell (rows 0-1 accents, 2-8 body, 9-10 descenders), with č and Š.
-const FONT11 = {"S":[0,0,15,16,16,14,1,1,30,0,0],"N":[0,0,17,25,21,19,17,17,17,0,0],"J":[0,0,7,2,2,2,2,18,12,0,0],"Y":[0,0,17,17,10,4,4,4,4,0,0],"Š":[10,4,15,16,14,1,1,17,14,0,0],"a":[0,0,0,0,14,1,15,17,15,0,0],"b":[0,0,16,16,30,17,17,17,30,0,0],"c":[0,0,0,0,15,16,16,16,15,0,0],"č":[0,0,10,4,15,16,16,16,15,0,0],"e":[0,0,0,0,14,17,31,16,14,0,0],"f":[0,0,6,8,8,28,8,8,8,0,0],"g":[0,0,0,0,15,17,17,17,15,1,14],"i":[0,0,4,0,12,4,4,4,14,0,0],"k":[0,0,16,16,18,20,24,20,18,0,0],"l":[0,0,12,4,4,4,4,4,14,0,0],"m":[0,0,0,0,26,21,21,21,21,0,0],"n":[0,0,0,0,22,25,17,17,17,0,0],"o":[0,0,0,0,14,17,17,17,14,0,0],"r":[0,0,0,0,22,25,16,16,16,0,0],"s":[0,0,0,0,15,16,14,1,30,0,0],"u":[0,0,0,0,17,17,17,19,13,0,0],"v":[0,0,0,0,17,17,17,10,4,0,0],"y":[0,0,0,0,17,17,17,17,15,1,14],",":[0,0,0,0,0,0,0,4,4,8,0],":":[0,0,0,0,4,0,0,0,4,0,0]," ":[0,0,0,0,0,0,0,0,0,0,0],"0":[0,0,14,17,19,21,25,17,14,0,0],"1":[0,0,4,12,4,4,4,4,14,0,0],"2":[0,0,14,17,1,2,4,8,31,0,0],"3":[0,0,31,2,4,2,1,17,14,0,0],"6":[0,0,6,8,16,30,17,17,14,0,0],"9":[0,0,14,17,17,15,1,2,12,0,0]};
+const FONT11 = {"S":[0,0,15,16,16,14,1,1,30,0,0],"N":[0,0,17,25,21,19,17,17,17,0,0],"J":[0,0,7,2,2,2,2,18,12,0,0],"Y":[0,0,17,17,10,4,4,4,4,0,0],"Š":[10,4,15,16,14,1,1,17,14,0,0],"a":[0,0,0,0,14,1,15,17,15,0,0],"b":[0,0,16,16,30,17,17,17,30,0,0],"c":[0,0,0,0,15,16,16,16,15,0,0],"č":[0,0,10,4,15,16,16,16,15,0,0],"e":[0,0,0,0,14,17,31,16,14,0,0],"f":[0,0,6,8,8,28,8,8,8,0,0],"g":[0,0,0,0,15,17,17,17,15,1,14],"i":[0,0,4,0,12,4,4,4,14,0,0],"k":[0,0,16,16,18,20,24,20,18,0,0],"l":[0,0,12,4,4,4,4,4,14,0,0],"m":[0,0,0,0,26,21,21,21,21,0,0],"n":[0,0,0,0,22,25,17,17,17,0,0],"o":[0,0,0,0,14,17,17,17,14,0,0],"r":[0,0,0,0,22,25,16,16,16,0,0],"s":[0,0,0,0,15,16,14,1,30,0,0],"u":[0,0,0,0,17,17,17,19,13,0,0],"v":[0,0,0,0,17,17,17,10,4,0,0],"y":[0,0,0,0,17,17,17,17,15,1,14],"t":[0,0,8,8,28,8,8,9,6,0,0],"M":[0,0,17,27,21,21,17,17,17,0,0],"B":[0,0,30,17,17,30,17,17,30,0,0],",":[0,0,0,0,0,0,0,4,4,8,0],":":[0,0,0,0,4,0,0,0,4,0,0]," ":[0,0,0,0,0,0,0,0,0,0,0],"0":[0,0,14,17,19,21,25,17,14,0,0],"1":[0,0,4,12,4,4,4,4,14,0,0],"2":[0,0,14,17,1,2,4,8,31,0,0],"3":[0,0,31,2,4,2,1,17,14,0,0],"6":[0,0,6,8,16,30,17,17,14,0,0],"9":[0,0,14,17,17,15,1,2,12,0,0]};
 function stext(ctx, str, x, y, scale = 1) {
   for (const ch of str) {
     const cell = FONT11[ch] || FONT11[' '];
@@ -1003,7 +1003,7 @@ function stext(ctx, str, x, y, scale = 1) {
 }
 const stw = (str, scale = 1) => str.length * 6 * scale - scale;
 const splashCanvas = (() => {
-  const W = 300, H = 126, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const W = 300, H = 128, c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d'); x.imageSmoothingEnabled = false;
   x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
   // right: KRC logo + "Games", where they sat in 1993 (Games cut separately: the name line reaches into its rows)
@@ -1012,14 +1012,15 @@ const splashCanvas = (() => {
   x.drawImage(helpCanvas, 188, 59, 42, 11, lx + 52, 6 + 57, 42, 11);
   // left: title and remake line
   x.fillStyle = '#000000';
-  stext(x, 'Skočko', MARGIN, 4, 2);
-  stext(x, 'November 2026 remake of', MARGIN, 34);
-  stext(x, 'Jan 1993 game by', MARGIN, 48);
+  stext(x, 'Skakutavi', MARGIN, 4, 2);                   // title on two lines: too wide for one next to the logo
+  stext(x, 'Mrbin', MARGIN, 26, 2);                       // like "Srbin"
+  stext(x, 'November 2026 remake of', MARGIN, 50);
+  stext(x, 'Jan 1993 game by', MARGIN, 62);
   // centred below: the original 1993 lines, then the hometown
-  x.drawImage(helpCanvas, 5, 67, 149, 12, Math.floor((W - 149) / 2), 80, 149, 12);   // Zoran Dimitrijević,
-  x.drawImage(helpCanvas, 5, 79, 150, 9, Math.floor((W - 150) / 2), 95, 150, 9);     // MrBin on Sezam BBS
+  x.drawImage(helpCanvas, 5, 67, 149, 12, Math.floor((W - 149) / 2), 82, 149, 12);   // Zoran Dimitrijević,
+  x.drawImage(helpCanvas, 5, 79, 150, 9, Math.floor((W - 150) / 2), 97, 150, 9);     // MrBin on Sezam BBS
   const home = 'from Šabac, Serbia, Yugoslavia';
-  stext(x, home, Math.floor((W - stw(home)) / 2), 108);
+  stext(x, home, Math.floor((W - stw(home)) / 2), 110);
   x.fillRect(0, 0, W, 1); x.fillRect(0, H - 1, W, 1); x.fillRect(0, 0, 1, H); x.fillRect(W - 1, 0, 1, H);
   return c;
 })();
