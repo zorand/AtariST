@@ -8,3 +8,7 @@ The code is included only for educational purposes.
 
 Jumping Jack V0.9
 (C) Januar 1993. by Zoran Dimitrijevic
+
+## Play it in your browser
+▶ [Jumping Jack, browser remake](https://zorand.github.io/AtariST/JUMPINGJ.ACK/jumping-jack-st.html)
+(original 1993 sprites from `JUMPING.H`, game logic ported from `JUMPING.C`, rebuilt with Claude)
