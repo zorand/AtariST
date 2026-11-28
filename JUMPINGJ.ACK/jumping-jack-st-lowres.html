@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jumping Jack Colour 320×200 — KRC Games 1993 / 2026</title>
+<style>
+  html,body{margin:0;height:100%;background:#111;color:#aaa;font-family:monospace}
+  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#fff;touch-action:none;box-shadow:0 0 0 12px #2a2a2a,0 0 40px #000}
+  canvas.nocursor{cursor:none}
+  #pad{display:flex;gap:12px;user-select:none;-webkit-user-select:none}
+  #pad button{font:inherit;font-size:20px;width:64px;height:50px;background:#ddd;color:#000;border:2px solid #000;border-radius:0;touch-action:none}
+  #pad button:active{background:#000;color:#fff}
+  .hint{font-size:12px;color:#777;text-align:center;line-height:1.5}
+</style>
+</head>
+<body>
+<canvas id="st" width="320" height="200"></canvas>
+<div id="pad">
+  <button data-k="left">◀</button><button data-k="jump">▲</button><button data-k="right">▶</button><button data-k="undo">UNDO</button><button data-k="click" style="width:96px;font-size:14px">CLICK ✓</button><button data-k="sfx" style="width:84px;font-size:14px">SFX ✓</button><button data-k="music" style="width:100px;font-size:14px">MUSIC ✓</button>
+</div>
+<div class="hint">Left: O N 7 ← · Right: P M 9 → · Jump: Space 8 Enter ↑ / right mouse · Mouse moves walk<br>HELP = H or F1 · UNDO = Esc (pause / restart) · TOS keyclick on every key (toggle with CLICK)</div><div hidden>
+HELP = H or F1 · UNDO = Esc (pause / restart after game over) · click “Desk” for the info box · TOS keyclick on every keypress (toggle with CLICK)</div>
+
+<script>
+'use strict';
+// ===== Original 1-bit sprite data, extracted verbatim from JUMPING.H (Turbo C, 1993) =====
+const DATA = {"stand":[[1044480,2095104,4193280,3677184,3296256,2466816,2466816,2245632,2098176,1198080,1148928,798720,245760,98304,946176,3148800,4194816,4293120,5245440,5343744,5245440,5343744,5245440,6289920,7343616,7441920,3247104,626688,626688,626688,2095104,2095104]],"jump":[[0,1044480,2095104,4193280,3677184,3296256,2466816,2466816,2245632,2098176,1050624,1296384,798720,245760,98304,946176,3148800,4194816,4293120,9439488,11635968,19926144,22121088,22022784,31456128,26216832,2196480,4342272,4465152,2368512,8142336,8142336],[1044480,2095104,4193280,3677184,3296256,2466816,2466816,2245632,2098176,1198080,1148928,798720,245760,98304,946176,3148800,12583680,50430144,217059120,252807408,1050624,1148928,1050624,2095104,1050624,1148928,1148928,626688,626688,626688,2095104,2095104],[1044480,2095104,4193280,3677184,3296256,2466816,2466816,2245632,2098176,1198080,1148928,798720,245760,98304,946176,15732480,251658480,402751512,534775800,1148928,1050624,1148928,1050624,2095104,1050624,1148928,1148928,626688,626688,626688,2095104,2095104]],"fall":[[1044480,2095104,4193280,3677184,3296256,2466816,2466816,2245632,2098176,1050624,1148928,798720,245760,98304,946176,3148800,12583680,50430144,217059120,252807408,1050624,1148928,1050624,2095104,1050624,1148928,1148928,626688,626688,626688,2095104,2095104],[1044480,2095104,4193280,3677184,3296256,2466816,2466816,2245632,2098176,1050624,1148928,798720,245760,98304,946176,15732480,251658480,402751512,534775800,1148928,1050624,1148928,1050624,2095104,1050624,1148928,1148928,626688,626688,626688,2095104,2095104]],"walk_left":[[65011712,33030144,117178368,142475264,155058176,312410112,848232448,1090977792,809697280,260407296,134529024,102252544,31457280,12582912,18874368,34603008,80740352,86507520,152567808,411566080,677642240,1746010112,4161470464,3892281344,68386816,137363456,138936320,277086208,3511025664,4063166464,2082340864,943456256],[65011712,33030144,117178368,142475264,155058176,312410112,848232448,1090977792,809697280,260407296,134529024,102252544,31457280,12582912,18874368,34603008,80740352,86507520,152567808,144179200,144179200,138936320,138936320,267911168,70254592,68157440,137363456,138936320,1888223232,2036203520,1044119552,477626368],[65011712,33030144,117178368,142475264,155058176,312410112,848232448,1090977792,809697280,260407296,134529024,102252544,31457280,12582912,18874368,34603008,80740352,86507520,153616384,153616384,145227776,145227776,145227776,129499136,49283072,40894464,17825792,17825792,9437184,6291456,66060288,66060288],[65011712,33030144,117178368,142475264,155058176,312410112,848232448,1090977792,809697280,260407296,134529024,102252544,31457280,12582912,18874368,34603008,80740352,86507520,153616384,170393600,172490752,210239488,151519232,267911168,202375168,101711872,151519232,143130624,1892024320,2033123328,1042153472,473694208],[65011712,33030144,117178368,142475264,155058176,312410112,848232448,1090977792,809697280,260407296,134529024,102252544,31457280,12582912,18874368,34603008,97517568,103284736,69730304,139198464,277479424,587792384,1276084224,4160454656,3826253824,168820736,151519232,277348352,3511025664,4063166464,2082340864,1010565120]],"walk_right":[[1984,8064,16224,32272,31888,63816,61772,57474,49676,106992,204816,137312,1920,768,1152,2112,2848,5280,6288,4376,9748,18454,53279,131047,116768,3088,4624,8456,25227,62543,30782,15388],[1984,8064,16224,32272,31888,63816,61772,57474,49676,106992,204816,137312,1920,768,1152,2112,2848,5280,6288,6416,6416,4624,4624,8176,3104,2080,3088,4624,12558,31390,15484,7736],[1984,8064,16224,32272,31888,63816,61772,57474,49676,106992,204816,137312,1920,768,1152,2112,2848,5280,5264,5264,5392,5392,5392,7648,3904,3648,2176,2176,2304,1536,4032,4032],[1984,8064,16224,32272,31888,63816,61772,57474,49676,106992,204816,137312,1920,768,1152,2112,2848,5280,5264,5200,4688,4400,4240,8176,2096,2144,4240,4368,25358,62622,30844,15416],[1984,8064,16224,32272,31888,63816,61772,57474,49676,106992,204816,137312,1920,768,1152,2112,2976,5216,5152,12816,20744,37060,127026,122863,2087,2128,4240,4360,25227,62543,30782,15420]],"sit_for":[[2048,2104320,7342080,2097152,0,1044480,2095168,20970720,62397504,20073472,2466816,2466816,2245632,2098176,1050624,1148928,798720,245760,98304,946176,3148800,4194816,4293120,9439488,9537792,11537664,11635968,16531200,14678784,1996800,2095104,946176],[131072,458752,131328,33555328,117440768,34598912,2095104,4193280,3677184,3296512,2467712,2467072,2245632,2098176,1050624,1148928,798720,245760,98304,946176,3148800,4194816,4293120,9439488,9537792,11537664,11635968,16531200,14678784,1996800,2095104,946176]],"sit_left":[[262144,135135232,470024192,134219776,16522240,8259584,29294592,35618816,38764544,78102528,212058112,272744448,201375744,65101824,34680832,25563136,7864320,3145728,4718592,8650752,20185088,21626880,38404096,38404096,36306944,36306944,3257532416,3253600256,3728474112,3759800320,3758227456,3757834240],[4194304,14696448,4251648,16384,83623936,243146752,96432128,35627008,38764544,78102528,212058112,272744448,201375744,65101824,34680832,25563136,7864320,3145728,4718592,8650752,20185088,21626880,38404096,38404096,36306944,36306944,3257532416,3253600256,3728474112,3759800320,3758227456,3757834240]],"sit_right":[[8192,28688,8248,1048592,3686144,1080832,64896,129088,127552,255264,247088,229896,196656,427968,821312,549248,7680,3072,4608,8448,11392,21120,21056,21056,21568,21568,21571,30595,15483,22535,16391,16379],[512,132864,459264,131072,16160,294512,982432,391232,127552,255264,247088,229896,196656,427968,821312,549248,7680,3072,4608,8448,11392,21120,21056,21056,21568,21568,21571,30595,15483,22535,16391,16379]],"monstersprite":[[0,3840,28896,98328,131076,131076,262146,274530,280722,542865,546993,546993,546993,536673,524289,524289,524289,526209,526401,528417,524289,524289,262145,262146,131100,114784,12416,2112,1088,1152,768,0],[0,3840,28896,98328,131076,131076,262146,274530,280722,546993,546993,546993,542865,536673,524289,524289,524289,526209,528321,528417,524289,524289,262146,262146,131076,114712,8224,4160,2176,2176,1792,0],[0,3840,28896,98328,131076,131076,262146,274530,284850,546993,546993,542865,542865,536673,524289,524289,524289,526209,528321,532449,524289,524289,524290,262146,229380,24632,4288,8448,8704,4608,3072,0],[0,3840,28896,98328,131076,131076,262146,274530,280722,546993,546993,546993,542865,536673,524289,524289,524289,526209,528321,528417,524289,524289,262146,262146,131076,114712,8224,4160,2176,2176,1792,0],[0,0,0,0,0,0,0,0,0,131070,147465,147689,147689,147689,147689,147465,147441,131073,131073,131073,139281,139233,135105,132993,131073,131073,131070,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,131070,147465,149257,149257,149257,149257,147465,147441,131073,131073,131073,131073,135201,135105,132993,131073,131073,131070,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,131070,147465,149257,149257,149257,149257,147465,147441,131073,131073,131073,131073,135201,133185,132993,131073,131073,131070,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,131070,147465,147689,147689,147689,147689,147465,147441,131073,131073,131073,131073,135201,135105,132993,131073,131073,131070,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,2031616,2129920,2129920,2129920,1179646,2097151,1179646,2129920,2129920,2129920,2031616,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,3932220,4325616,4260800,4263680,4144128,520192,122880,520192,4144128,4263680,4260800,4325616,3932220,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,3932220,4325616,4260800,4263680,4144128,520192,122880,520192,4144128,4263680,4260800,4325616,3932220,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,2031616,2129920,2129920,2129920,1179646,2097151,1179646,2129920,2129920,2129920,2031616,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,384,32764,32764,32770,32770,37138,37138,69905,69905,69905,69905,69905,69905,69905,69905,69905,37138,37138,37138,32770,32764,0],[0,0,0,0,0,0,268,956,496,960,3840,15360,32764,32770,32770,37138,37138,69905,69905,69905,69905,69905,69905,69905,69905,69905,37138,37138,37138,32770,32764,0],[0,24576,24576,24576,24576,24576,122880,122880,24576,24576,24576,24576,32764,32770,32770,37138,37138,69905,69905,69905,69905,69905,69905,69905,69905,69905,37138,37138,37138,32770,32764,0],[0,0,0,0,0,0,268,956,496,960,3840,15360,32764,32770,32770,37138,37138,69905,69905,69905,69905,69905,69905,69905,69905,69905,37138,37138,37138,32770,32764,0]],"helpic":[[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[32767,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,64,0,0,0,0,0,0,7,57344,1],[20284,63975,32907,58428,999,15360,0,0,0,0,0,0,56,7168,1],[18594,33288,138,1058,520,41536,0,0,0,0,0,0,64,512,1],[20284,61895,251,50236,968,48128,0,0,0,0,0,32640,128,256,1],[18472,32800,32906,1056,520,43072,0,0,0,0,3,32832,256,256,1],[18470,64463,139,59296,519,9728,0,0,0,0,28,32,512,256,1],[16384,0,0,0,0,64,0,0,0,0,96,16,512,256,1],[16384,0,0,0,0,0,0,0,0,0,128,8,512,256,1],[16384,0,0,0,0,64,0,0,0,0,128,4,1024,512,1],[16509,5007,279,53052,58335,0,0,0,0,31,32896,4,1025,64512,1],[16401,4368,436,4161,5136,64,0,0,0,32,16512,2,1026,0,1],[16401,61710,343,36409,62686,0,0,0,0,32,16448,2,1028,0,1],[16401,4353,276,261,5200,64,0,0,0,64,16448,15362,2056,0,1],[16401,5022,279,56953,5087,0,0,0,15,32832,16448,17153,2056,0,1],[16384,0,0,0,0,64,0,0,16,16512,16416,16513,2064,0,1],[16384,0,0,0,0,0,0,0,32,16512,16416,16449,2064,0,1],[21845,21845,21845,21845,21845,21824,0,0,32,8448,32800,8257,2064,0,1],[16384,0,0,0,0,0,0,0,16,8448,32800,8257,2064,0,1],[16384,0,0,0,0,0,0,0,8,4608,32800,8257,2064,0,1],[16384,0,0,0,0,0,0,0,4,4609,16,4225,2064,0,1],[16384,0,0,0,0,0,0,0,4,2561,16,4225,2064,0,1],[16384,0,0,0,0,0,0,0,2,1026,16,4353,2064,0,1],[16384,0,0,0,0,0,0,0,2,1026,16,2305,2064,0,1],[16384,0,0,0,0,0,0,0,1,4,16,2562,2064,0,1],[16384,0,0,0,0,0,0,0,1,8,8,1026,2064,0,1],[16384,0,0,0,0,0,0,0,1,8,8,2,2064,0,1],[16384,0,0,0,0,0,0,0,0,32784,8,4,1040,0,1],[16384,0,0,0,0,0,0,0,0,32784,8,4,1032,0,1],[16384,0,0,0,0,0,0,0,0,32800,8,8,1032,0,1],[16384,0,0,0,0,0,0,0,0,32800,4,16,1032,448,1],[16384,0,0,0,0,0,0,0,0,16416,4,32,516,544,1],[16384,0,0,0,0,0,0,0,0,16408,4,32,516,1056,1],[16384,0,0,0,0,0,0,0,0,16390,4,16,514,6160,1],[16384,0,0,0,0,0,0,0,0,16385,32772,8,257,57360,1],[16384,0,0,0,0,0,0,0,0,16384,24580,4,256,16,1],[16384,0,0,0,0,0,0,0,0,16384,4100,2,128,16,1],[16384,0,0,0,0,0,0,0,0,16384,2052,1,128,32,1],[16384,0,0,0,0,0,0,0,0,16384,1028,0,32832,32,1],[16576,0,384,0,192,6,6,0,0,8192,514,0,16432,64,1],[16576,0,0,0,192,6,6,0,0,8192,258,384,16396,384,1],[16582,28647,49543,50144,195,49606,24583,50784,0,8192,130,576,8195,65024,1],[16582,28086,24966,26208,196,25382,49158,26208,0,8240,130,544,8192,0,1],[16582,28086,24966,26208,195,58119,32774,26208,0,8232,130,544,4096,0,1],[16582,28086,24966,26208,198,25351,6,26208,0,8228,258,528,4096,0,1],[16582,28086,24966,26208,198,25351,32774,26208,0,8228,258,528,2048,0,1],[17606,28086,24966,26208,1222,25382,49158,26208,0,8226,514,528,2048,0,1],[17283,60855,49542,25568,899,57798,24583,50144,0,8226,1026,520,2048,0,1],[16384,6,0,96,0,0,0,96,0,8225,2050,520,2048,0,1],[16384,6,0,1120,0,0,0,1120,0,4129,4098,520,4096,0,1],[16384,0,0,960,0,0,0,960,0,4032,57346,519,57344,0,1],[16384,0,0,0,0,0,0,0,0,0,1,64512,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,61440,0,1],[16384,0,0,0,0,0,0,0,0,0,0,1,34816,0,1],[16384,0,0,0,0,0,0,0,0,0,0,1,33011,63728,57345],[16384,0,0,0,0,0,0,0,0,0,0,1,33051,28057,36865],[16384,0,0,0,0,0,0,0,0,0,0,1,47355,28057,49153],[16384,0,0,0,0,0,0,0,0,0,0,1,39323,28152,57345],[16384,0,0,0,0,0,0,0,0,0,0,1,39323,28032,28673],[17392,0,0,992,49152,49344,192,24576,192,8192,0,1,39323,28041,12289],[16432,0,0,816,0,192,0,0,0,16384,0,0,63739,27888,57345],[16433,57777,58336,816,51184,49633,45248,25059,12481,57344,0,0,0,0,1],[16483,12738,13104,816,50904,49345,49344,25395,12483,4096,0,0,0,0,1],[16579,12673,62256,816,50904,49345,32960,25395,12483,0,0,0,0,0,1],[16771,12675,13104,816,50904,49345,32960,25587,12483,0,0,0,0,0,1],[17155,12675,13104,816,50904,49345,32960,25347,12483,0,0,0,0,0,1],[17155,12675,13104,816,50904,49345,32960,25363,8387,4288,0,0,0,0,1],[17393,57729,62256,992,50904,49249,32960,25059,49345,57536,0,0,0,0,1],[16384,0,0,0,0,0,0,24576,0,64,0,0,0,0,1],[16384,0,0,0,0,0,2,24576,0,128,0,0,0,0,1],[16384,0,0,0,0,0,1,49152,0,0,0,0,0,0,1],[16904,496,24576,0,0,57344,0,1,61936,57344,0,0,0,0,1],[17176,408,0,0,1,36864,0,1,39321,36864,0,0,0,0,1],[17336,55704,25072,241,61441,33009,63731,63489,39321,32768,0,0,0,0,1],[17400,57752,24984,409,38913,49560,6427,27649,39321,49152,0,0,0,0,1],[17128,49648,24984,409,38912,57752,12539,27649,61936,57344,0,0,0,0,1],[16968,49560,24984,409,38912,29176,24987,27649,39320,28672,0,0,0,0,1],[16904,49560,24984,409,38912,12672,49563,27649,39320,12288,0,0,0,0,1],[16904,49560,24984,409,38913,12681,33179,27649,39321,12288,0,0,0,0,1],[16904,49648,24984,241,38912,57585,63739,27649,61936,57344,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16871,8945,61312,29223,7233,53008,63503,40176,1924,28672,0,0,0,0,1],[16904,41610,2048,35368,34882,10384,32776,8840,2572,38912,0,0,0,0,1],[16840,41714,3840,64047,34883,61200,61455,8944,1796,43008,0,0,0,0,1],[16424,41634,2048,35144,34882,10384,32776,8864,644,51200,0,0,0,0,1],[17351,7833,61312,34952,40058,12062,63496,7320,3844,28672,0,0,0,0,1],[16384,0,0,0,0,0,0,0,512,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[21845,21845,21845,21845,21845,21845,21845,21845,21845,21845,21845,21845,21845,21845,21845],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16927,32241,32792,57728,6417,32793,61824,15639,32801,63455,4,20036,63424,8695,57089],[16912,16449,32793,4480,6545,32792,4480,16660,16417,1028,6,53573,1024,8452,1025],[16926,30784,49,4864,12627,48,8960,16663,32801,59268,5,20804,59264,8679,33793],[16912,16449,32769,4102,304,1536,16390,16661,33,1028,6148,20804,5120,8452,1025],[17375,16449,32768,57350,272,1536,16390,15604,49213,62468,6148,20029,59328,15860,1025],[16384,0,0,12,0,3072,12,0,7936,0,12288,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[18318,15639,50713,57728,6417,32792,57728,15639,32888,58321,31748,20036,63424,30947,53629],[17476,16657,1561,4480,6577,32793,4480,16660,16452,17425,4102,53573,1024,17476,4369],[18308,19953,49,58112,12627,48,62208,16663,32888,17631,4101,20804,59264,30788,57105],[17668,17681,1537,6,272,1536,4102,16661,80,17489,4196,20804,5120,20548,20753],[17614,15633,1537,6,272,1536,57350,15604,49228,58321,4196,20029,59328,19683,53521],[16384,0,0,12,0,3072,12,0,7936,0,192,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16465,17889,32792,384,6369,32893,6111,30723,53624,1118,483,36677,61470,17911,52805],[16465,27921,32792,384,6417,32833,37136,17412,4420,1105,273,4164,16401,17473,4453],[16465,21984,48,768,12515,121,20766,30724,4472,1118,481,4988,16414,17473,4437],[17489,17665,32768,6,272,1601,12560,20580,4432,1104,6465,4420,16401,17473,4429],[17295,17665,32768,6,224,1661,4383,19555,53068,976,6451,36676,16414,15425,3653],[16384,0,0,12,0,3072,0,192,1,61440,12288,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16879,40179,57374,63951,3074,10428,28672,8818,10174,967,16008,3874,64487,8824,1],[16898,8840,32800,8744,35842,11426,34816,13962,10272,552,34952,2210,8328,45696,1],[16834,16112,32796,8751,2,10914,34816,10890,10044,968,35064,3874,8328,43632,1],[16418,8864,33538,8744,3074,10658,35008,8842,8352,552,34952,2210,8328,42504,1],[17346,8856,33596,8648,3073,59580,28864,8817,61246,967,2184,3870,8327,8944,1],[16384,0,1536,0,0,0,384,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[16384,0,0,0,0,0,0,0,0,0,0,0,0,0,1],[32767,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535,65535],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]};
+
+// ===== ST high-res screen =====
+const cv = document.getElementById('st'), g = cv.getContext('2d');
+const SW = 320, SH = 200;
+g.imageSmoothingEnabled = false;
+
+function fit() {
+  const pad = 160;
+  const fitS = Math.min((innerWidth - 24) / SW, (innerHeight - pad) / SH);
+  const s = fitS >= 1 ? Math.floor(fitS) : Math.max(0.5, fitS);
+  cv.style.width = SW * s + 'px'; cv.style.height = SH * s + 'px';
+}
+addEventListener('resize', fit); fit();
+
+// Turn a list of 32-bit rows into an offscreen canvas (black pixels, transparent elsewhere — plus an opaque variant)
+function spriteCanvas(rows, opaque) {
+  const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+  const x = c.getContext('2d'), im = x.createImageData(32, 32);
+  for (let y = 0; y < 32; y++) for (let b = 0; b < 32; b++) {
+    const on = (rows[y] >>> (31 - b)) & 1, i = (y * 32 + b) * 4;
+    if (on) { im.data[i + 3] = 255; }
+    else if (opaque) { im.data[i] = im.data[i + 1] = im.data[i + 2] = 255; im.data[i + 3] = 255; }
+  }
+  x.putImageData(im, 0, 0); return c;
+}
+// ---- Colour: ST 512-colour palette (3 bits/channel: 00 24 49 6d 92 b6 db ff) ----
+const BG = '#ffffff';                                              // playfield (white, as 1993)
+const FLOOR = ['#000000'];
+const SKIN = '#ffdbb6', SHIRT = '#ff4924', TROUSERS = '#4992ff', STAR = '#ffb600';
+const MON = [ { line: () => '#000000', fill: () => '#92b6ff' },      // ghost
+              { line: () => '#000000', fill: () => '#2449db' },      // floppy
+              { line: () => '#000000', fill: () => '#ff2424' },      // scissors
+              { line: () => '#000000', fill: () => '#929292' } ];    // trash can
+// Jack's colours are worked out per frame (head height differs between standing, jumping and sitting):
+//  - stars = small on-pixel clusters above the head in knocked-down frames -> gold
+//  - neck  = first narrow row (<= 4 px wide) at least 8 rows below the top of the head
+//  - face fill above the neck, shirt for 11 rows below it, trousers after that; cap/outline stay black
+function jackScheme(rows, knocked) {
+  const on = (x, y) => (rows[y] >>> (31 - x)) & 1, comp = new Int16Array(1024).fill(-1), sizes = [], minY = [];
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    if (!on(x, y) || comp[y * 32 + x] >= 0) continue;
+    const id = sizes.length, st = [[x, y]]; let n = 0, my = 31;
+    while (st.length) {
+      const [a, b] = st.pop();
+      if (a < 0 || b < 0 || a > 31 || b > 31 || !on(a, b) || comp[b * 32 + a] >= 0) continue;
+      comp[b * 32 + a] = id; n++; if (b < my) my = b;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (dx || dy) st.push([a + dx, b + dy]);
+    }
+    sizes.push(n); minY.push(my);
+  }
+  // stars: in knocked-down frames every star is a 5-pixel '+' (eyes are 6 px, shirt buttons 2 px).
+  // Some stars touch the cap, so also find '+' shapes by pattern: centre + 4 neighbours on, 4 diagonals off.
+  const plus = new Uint8Array(1024), at = (x, y) => x >= 0 && y >= 0 && x < 32 && y < 32 && on(x, y);
+  if (knocked) for (let y = 1; y < 31; y++) for (let x = 1; x < 31; x++)
+    if (at(x, y) && at(x - 1, y) && at(x + 1, y) && at(x, y - 1) && at(x, y + 1) &&
+        !at(x - 1, y - 1) && !at(x + 1, y - 1) && !at(x - 1, y + 1) && !at(x + 1, y + 1))
+      for (const [dx, dy] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]]) plus[(y + dy) * 32 + x + dx] = 1;
+  const star = (x, y) => knocked && (sizes[comp[y * 32 + x]] === 5 || plus[y * 32 + x] === 1);
+  let top = 0; while (top < 31 && ![...Array(32).keys()].some(x => on(x, top) && !star(x, top))) top++;
+  let neck = top + 13;
+  for (let y = top + 8; y < 31; y++) {
+    const xs = [...Array(32).keys()].filter(x => on(x, y));
+    if (xs.length && xs[xs.length - 1] - xs[0] <= 4) { neck = y; break; }
+  }
+  return { line: (y, x) => star(x, y) ? STAR : '#000000',
+           fill: y => y < neck ? SKIN : y < neck + 11 ? SHIRT : TROUSERS, neck };
+}
+
+// Fill the areas of a 1-bit sprite that are enclosed by its outline (not reachable from the border)
+function colorSprite(rows, sch) {
+  const on = (x, y) => (rows[y] >>> (31 - x)) & 1, out = new Uint8Array(32 * 32), st = [];
+  for (let i = 0; i < 32; i++) st.push([i, 0], [i, 31], [0, i], [31, i]);
+  while (st.length) {
+    const [x, y] = st.pop();
+    if (x < 0 || y < 0 || x > 31 || y > 31 || out[y * 32 + x] || on(x, y)) continue;
+    out[y * 32 + x] = 1; st.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  const c = document.createElement('canvas'); c.width = c.height = 32;
+  const x = c.getContext('2d');
+  for (let yy = 0; yy < 32; yy++) for (let xx = 0; xx < 32; xx++) {
+    if (on(xx, yy)) x.fillStyle = sch.line(yy, xx);
+    else if (!out[yy * 32 + xx]) x.fillStyle = sch.fill(yy);
+    else continue;
+    x.fillRect(xx, yy, 1, 1);
+  }
+  return c;
+}
+const SPR = {};
+for (const k of ['stand','jump','fall','walk_left','walk_right','sit_for','sit_left','sit_right'])
+  SPR[k] = DATA[k].map(r => colorSprite(r, jackScheme(r, k.startsWith('sit'))));
+SPR.monstersprite = DATA.monstersprite.map((r, i) => colorSprite(r, MON[i >> 2]));
+const stand = SPR.stand[0], jumpS = SPR.jump, fallS = SPR.fall,
+      walk_left = SPR.walk_left, walk_right = SPR.walk_right,
+      sit_for = SPR.sit_for, sit_left = SPR.sit_left, sit_right = SPR.sit_right;
+const monstersprite = [0,1,2,3].map(m => SPR.monstersprite.slice(m * 4, m * 4 + 4));
+
+const helpCanvas = (() => {
+  const c = document.createElement('canvas'); c.width = 240; c.height = 156;
+  const x = c.getContext('2d'), im = x.createImageData(240, 156);
+  DATA.helpic.forEach((row, y) => row.forEach((w, wi) => {
+    for (let b = 0; b < 16; b++) {
+      const i = (y * 240 + wi * 16 + b) * 4, on = (w >> (15 - b)) & 1;
+      im.data[i] = im.data[i + 1] = im.data[i + 2] = on ? 0 : 255; im.data[i + 3] = 255;
+    }
+  }));
+  x.putImageData(im, 0, 0); return c;
+})();
+
+// ===== GEM window geometry (main(): xwind=30 ywind=20 wwind=MAXX hwind=MAXY) =====
+// Full-screen ST low-res. The top line is only the finish line (landing on it ends the level),
+// so it sits near the top of the screen. Floors are 37 px apart: 32 px sprite + 2 px line + 3 px
+// of white space above Jack's cap. Ground + 4 floors to stand on, then the finish line.
+const NLINES = 5, LSP = 37, LINE0 = 191 - NLINES * LSP;  // lines at y = 6 (finish), 43, 80, 117, 154
+const BOTTOM = LINE0 + (NLINES - 1) * LSP;              // lowest line (154)
+const GROUND = BOTTOM + LSP;                            // feet on the ground (191); HUD below it
+const JBOT = GROUND - 32;                               // Jack's sprite y on the ground
+const MONTOP = LINE0 + LSP - 32;                        // enemy row on the 2nd line from the top
+const JSTEP = LSP / 4;                                  // 4 animation steps per jump / fall (9.25 px)
+const MAXX = SW;
+const xwork = 0, ywork = 0, wwork = SW, hwork = SH;
+
+// ===== Game constants & state (names follow JUMPING.H) =====
+const TRUE = true, FALSE = false;
+const MAXHOLE = 8, MAXMONSTER = 4, MAXLEVEL = 8, STEP = 6;
+const STAND = 1, WALK1L = 2, WALK5L = 6, WALK1R = 7, WALK5R = 11;
+const isL = w => w >= WALK1L && w <= WALK5L, isR = w => w >= WALK1R && w <= WALK5R;
+
+let jack = { x: -32, y: LINE0 - 32, what: STAND, sprite: stand };   // "above the top line" -> first tick runs setup(1)
+let monster = [], hole = [];
+let jumpflag = FALSE, fallflag = FALSE, knockedflag = FALSE, hitflag = FALSE;
+let helpflag = FALSE, overflag = FALSE, hidden = TRUE;
+let jumpcont = 0, fallcont = 0, knockedcont = 0;
+let HOLESTEP = 4, maxhole = 0, holenumber = 0, holelenght = 32;
+let monsternumber = 0, MONSTEP = 1, monsterstepnum = 0;
+let level = 0, lives = 4, score = 0, hightscore = 0;
+let walk = 0, mx = SW / 2, mxold = SW / 2, Start = TRUE;
+let shown = { x: jack.x, y: jack.y, spr: stand };   // what draw_jack last put on screen
+let gameOverShown = FALSE, aboutOpen = FALSE, knockCause = 'bonk', knockStarted = FALSE;
+try { hightscore = +localStorage.getItem('krc.jumpingjack.colour.hi') || 0; } catch (e) {}
+
+const Rand = n => Math.floor(Math.random() * n);
+const draw_jack = (x, y, spr) => { shown = { x, y, spr }; };
+
+// ===== Game logic — a line-by-line port of JUMPING.C =====
+function gameover() {
+  if (!overflag) { overflag = TRUE; gameOverShown = TRUE; show_mouse(); }
+  else {
+    lives = 4; level = 1;
+    if (score > hightscore) { hightscore = score; try { localStorage.setItem('krc.jumpingjack.colour.hi', hightscore); } catch (e) {} }
+    score = 0; overflag = FALSE; gameOverShown = FALSE; mStep = 0;
+    setup(1);
+  }
+}
+
+function dropdead() {
+  if (--lives === 0) {
+    jack.sprite = sit_for[0];
+    draw_jack(jack.x, jack.y, sit_for[0]);
+    gameover();
+  }
+}
+
+function fall_down(s) {
+  if (!fallcont) {
+    if (isL(s.what)) s.x -= 5;
+    if (isR(s.what)) s.x += 5;
+    draw_jack(s.x, s.y, stand); fallcont++; return;
+  }
+  if (fallcont < 5) {
+    fallcont++; s.y += JSTEP;
+    draw_jack(s.x, s.y, fallS[fallcont % 2]);
+  } else {
+    fallcont = 0; fallflag = FALSE;
+    s.what = STAND; s.sprite = stand; knockedflag = TRUE; knockCause = 'thud';
+    if (s.y === JBOT) dropdead();
+  }
+}
+
+// 1993 bug: y = 10 + Rand(8)*35 picked 8 of 9 lines, so a hole never started on the
+// bottom line (the one you jump through first). Now any line, random direction.
+const newHole = dir => ({ x: Rand(wwork), y: LINE0 + Rand(NLINES) * LSP, direction: dir });
+function add_hole() {
+  if (holenumber < maxhole) { hole[holenumber] = newHole(Rand(2)); holenumber++; }
+}
+
+function knocked_down(s) {
+  if (knockedcont++ < 33) {
+    if (s.what === STAND) draw_jack(s.x, s.y, sit_for[knockedcont % 2]);
+    else if (isR(s.what)) draw_jack(s.x, s.y, sit_right[knockedcont % 2]);
+    else if (isL(s.what)) draw_jack(s.x, s.y, sit_left[knockedcont % 2]);
+  } else {
+    knockedcont = 0; knockedflag = FALSE;
+    if (isR(s.what)) s.x += 10; else if (isL(s.what)) s.x -= 10;
+    s.what = STAND; s.sprite = stand;
+    draw_jack(s.x, s.y, stand);
+  }
+}
+
+let lflag = 1, rflag = 1;
+function go_left(s) {
+  if (isR(s.what)) s.x += 10 + STEP;
+  if (s.what === STAND) s.x += 5 + STEP;
+  if (s.x >= -24) s.x -= STEP;
+  if (s.x < -24) s.x = wwork;
+  if (isL(s.what)) {
+    if (s.what === WALK1L) lflag = 1; else if (s.what === WALK5L) lflag = -1;
+    s.what += lflag; s.sprite = walk_left[s.what - WALK1L];
+  } else { s.what = WALK1L + 2; s.sprite = walk_left[2]; lflag = 1; }
+}
+
+function go_right(s) {
+  if (isL(s.what)) s.x -= 10 + STEP;
+  if (s.what === STAND) s.x -= 5 + STEP;
+  if (s.x <= wwork - 8) s.x += STEP;
+  if (s.x > wwork - 8) s.x = -32;
+  if (isR(s.what)) {
+    if (s.what === WALK1R) rflag = 1; else if (s.what === WALK5R) rflag = -1;
+    s.what += rflag; s.sprite = walk_right[s.what - WALK1R];
+  } else { s.what = WALK1R + 2; s.sprite = walk_right[2]; rflag = 1; }
+}
+
+function go_monster(s) {
+  s.sprite = monstersprite[s.what][monsterstepnum];
+  if (s.x > wwork - 5) { s.x = -32; s.entered = TRUE; if (s.y >= BOTTOM - 32) s.y = MONTOP; else s.y += LSP; }
+  else s.x += MONSTEP;
+}
+
+function go_jump(s) {
+  if (!jumpcont) {
+    add_hole();
+    if (isL(s.what)) s.x -= 5;
+    if (isR(s.what)) s.x += 5;
+    draw_jack(s.x, s.y, stand);
+    jumpcont++; s.what = STAND; s.sprite = stand; return;
+  }
+  if (jumpcont === 1) { draw_jack(s.x, s.y, jumpS[0]); jumpcont++; return; }
+  if (jumpcont === 2) { jumpcont++; return; }
+  if (jumpcont++ < 7) { s.y -= JSTEP; draw_jack(s.x, s.y, jumpS[jumpcont % 2 + 1]); }
+  else { jumpcont = 0; jumpflag = FALSE; draw_jack(s.x, s.y, stand); }
+}
+
+function go_hit() { hitflag = FALSE; knockedflag = TRUE; knockCause = 'bonk'; }
+
+function go_hole(h) {
+  if (h.direction === 1) {
+    h.x += HOLESTEP;
+    if (h.x > wwork) { h.x = 0; if (h.y === BOTTOM) h.y = LINE0; else h.y += LSP; }
+  } else {
+    h.x -= HOLESTEP;
+    if (h.x < 0) { h.x += wwork; if (h.y === LINE0) h.y = BOTTOM; else h.y -= LSP; }
+  }
+}
+
+function checkhole(s, h) {
+  const L = holelenght;
+  if (isL(s.what) && s.x > h.x && s.x < h.x + L - 20 && s.y + 32 === h.y) return TRUE;
+  if (isR(s.what) && s.x + 12 > h.x && s.x + 12 < h.x + L - 20 && s.y + 32 === h.y) return TRUE;
+  if (s.what === STAND && s.x + 6 > h.x && s.x + 26 < h.x + L && s.y + 32 === h.y) return TRUE;
+  if (h.x > wwork - L) {
+    const ny = (h.y === BOTTOM) ? LINE0 : h.y + LSP, hx = h.x - wwork;
+    if (isL(s.what) && s.x > hx && s.x < hx + L - 20 && s.y + 32 === ny) return TRUE;
+    if (isR(s.what) && s.x + 12 > hx && s.x + 12 < hx + L - 20 && s.y + 32 === ny) return TRUE;
+    if (s.what === STAND && s.x + 6 > hx && s.x + 26 < hx + L && s.y + 32 === ny) return TRUE;
+  }
+  return FALSE;
+}
+
+function checkfall(s) {
+  for (let i = 0; i < holenumber; i++) if (checkhole(s, hole[i])) { fallflag = TRUE; return i; }
+}
+
+function checkmonster() {
+  for (let i = 0; i < monsternumber; i++) {
+    const m = monster[i];
+    let hit = FALSE;
+    if (isL(jack.what) && jack.x > m.x + 10 && jack.x < m.x + 33 && jack.y === m.y) hit = TRUE;
+    if (!hit && isR(jack.what) && jack.x + 32 > m.x + 10 && jack.x + 10 < m.x + 32 && jack.y === m.y) hit = TRUE;
+    if (!hit && jack.what === STAND && jack.x + 26 > m.x + 10 && jack.x + 6 < m.x + 32 && jack.y === m.y) hit = TRUE;
+    if (hit) {
+      if (!knockedflag) knockStarted = TRUE;
+      if (!knockedflag && !fallflag) enemySound(m.what, 1.3);     // the one that got you, full strength
+      if (!knockedflag) knockCause = 'enemy';
+      knockedflag = TRUE;
+      if (jumpflag) { if (jumpcont > 3) go_jump(jack); jumpcont = 0; jumpflag = FALSE; }
+      return;
+    }
+  }
+}
+
+function checkjump(s) {
+  s.y -= LSP;
+  for (let i = 0; i < holenumber; i++)
+    if (checkhole(s, hole[i])) { jumpflag = TRUE; s.y += LSP; return i; }
+  s.y += LSP; hitflag = TRUE; return -1;
+}
+
+const levelend = s => s.y === LINE0 - 32;
+
+function setup(newlevel) {
+  level = newlevel; if (level > MAXLEVEL) level = 1;
+  jack = { x: MAXX / 2 - 16, y: JBOT, what: STAND, sprite: stand };
+  draw_jack(jack.x, jack.y, stand);
+  jumpflag = fallflag = knockedflag = hitflag = FALSE;
+  jumpcont = fallcont = knockedcont = 0;
+  // fewer floors -> fewer holes and enemies than the 9-floor original
+  if ((maxhole = level + 2) > 6) maxhole = 6;
+  holenumber = Math.min(level + 1, maxhole);
+  if ((monsternumber = level - 1) > 3) monsternumber = 3;
+  HOLESTEP = (4 + level) * 0.65; MONSTEP = (1 + level) * 0.65; holelenght = 40;
+  hole = [];
+  const d0 = Rand(2);   // first two holes move in opposite directions, the rest random
+  for (let i = 0; i < holenumber; i++) hole[i] = newHole(i === 0 ? d0 : i === 1 ? 1 - d0 : Rand(2));
+  monster = [];
+  const rows = [...Array(NLINES - 1).keys()].sort(() => Math.random() - 0.5), kinds = [0, 1, 2, 3].sort(() => Math.random() - 0.5);
+  for (let i = 0; i < monsternumber; i++) monster[i] = { x: -32 + Rand(wwork), y: MONTOP + rows[i] * LSP, what: kinds[i], sprite: monstersprite[kinds[i]][0], cool: 0, entered: FALSE, amb: 20 + Rand(60) };
+  hide_mouse(); mxold = mx; walk = 0;
+}
+
+function hide_mouse() { hidden = TRUE; cv.classList.add('nocursor'); }
+function show_mouse() { hidden = FALSE; cv.classList.remove('nocursor'); }
+
+// ===== TOS keyclick: YM2149 emulation of EmuTOS/TOS `keyclicksnd` =====
+//   reg0/1 = 0x003B  -> channel A tone, 2 MHz / (16*59) ≈ 2118.6 Hz
+//   reg7   = 0xFE    -> only tone A enabled
+//   reg8   = 0x10    -> channel A amplitude driven by envelope
+//   reg13  = 3       -> envelope shape \___ (single decay, then hold at 0)
+//   reg11/12 = 0x0180 -> envelope period 384: 32 steps × 8×384 clocks ≈ 49 ms total
+const YM_CLOCK = 2000000;
+let clickOn = TRUE, AC = null, clickBuf = null, clickSrc = null;
+try { clickOn = localStorage.getItem('krc.jumpingjack.click') !== '0'; } catch (e) {}
+
+function buildClick(ctx) {
+  const sr = ctx.sampleRate;
+  const toneHz = YM_CLOCK / (16 * 0x3B);
+  const stepSec = (8 * 0x180) / YM_CLOCK;           // one of 32 envelope steps
+  const len = Math.ceil(stepSec * 32 * sr) + 64;
+  const buf = ctx.createBuffer(1, len, sr), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const t = i / sr, step = 31 - Math.floor(t / stepSec);          // 31 → 0
+    const amp = step > 0 ? Math.pow(10, -(31 - step) * 1.5 / 20) : 0; // YM log DAC, ~1.5 dB/step
+    const sq = ((t * toneHz) % 1) < 0.5 ? 1 : 0;                     // YM outputs a unipolar square
+    d[i] = sq * amp;
+  }
+  return buf;
+}
+
+function ensureAC() {
+  try {
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      clickBuf = buildClick(AC);
+      // SM124 monitor speaker: small cone, no deep bass, rolled-off top
+      AC.chain = AC.createBiquadFilter(); AC.chain.type = 'highpass'; AC.chain.frequency.value = 280;
+      const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5500;
+      const vol = AC.createGain(); vol.gain.value = 0.45;
+      AC.chain.connect(lp).connect(vol).connect(AC.destination);
+      initSfx(AC);
+    }
+    if (AC.state === 'suspended') AC.resume();
+  } catch (e) {}
+  return AC;
+}
+
+function keyclick() {
+  if (!clickOn || !ensureAC()) return;
+  try {
+    if (clickSrc) { try { clickSrc.stop(); } catch (e) {} }   // one YM voice: retrigger, don't stack
+    clickSrc = AC.createBufferSource(); clickSrc.buffer = clickBuf;
+    clickSrc.connect(AC.chain); clickSrc.start();
+  } catch (e) {}
+}
+// ===== Enemy sound effects: YM2149-style (square waves + stepped noise), mono =====
+let sfxOn = TRUE, sfxBus = null, noiseBuf = null, musicBus = null;
+try { sfxOn = localStorage.getItem('krc.jumpingjack.sfx') !== '0'; } catch (e) {}
+function initSfx(ctx) {
+  // YM noise is a pseudo-random square: hold each random level for a few samples -> crunchy 80s hiss
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0); let v = 1;
+  for (let i = 0; i < d.length; i++) { if (i % 3 === 0) v = Math.random() < 0.5 ? -1 : 1; d[i] = v; }
+  sfxBus = ctx.createGain(); sfxBus.gain.value = 0.2;               // effects, still under the keyclick
+  const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 120;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000;
+  sfxBus.connect(hp).connect(lp).connect(ctx.destination);
+  musicBus = ctx.createGain(); musicBus.gain.value = 0.055;          // music sits under the effects
+  musicBus.connect(hp);
+}
+function env(g, t0, vol, dur, attack = 0.005) {
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+}
+function tone(t0, dur, f0, f1, vol, type = 'square', vibHz = 0, vibDepth = 0, bus = sfxBus) {
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t0);
+  if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+  if (vibHz) {
+    const l = AC.createOscillator(), lg = AC.createGain();
+    l.frequency.value = vibHz; lg.gain.value = vibDepth; l.connect(lg).connect(o.frequency);
+    l.start(t0); l.stop(t0 + dur + 0.05);
+  }
+  env(g, t0, vol, dur, Math.min(0.06, dur / 4)); o.connect(g).connect(bus);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function noise(t0, dur, vol, ftype, freq, q = 1, bus = sfxBus) {
+  const src = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  src.buffer = noiseBuf; f.type = ftype; f.frequency.value = freq; f.Q.value = q;
+  env(g, t0, vol, dur, 0.002); src.connect(f).connect(g).connect(bus);
+  src.start(t0, Math.random() * 0.5); src.stop(t0 + dur + 0.02);
+}
+// Soft "idle" versions, played every 1.5-3 s by each enemy on screen
+const ENEMY_IDLE = [
+  (t, v) => { tone(t, 0.42, 420, 330, 0.5 * v, 'triangle', 6, 18); tone(t, 0.42, 840, 660, 0.12 * v, 'square', 6, 30); }, // ghost: soft "ooo"
+  (t, v) => { for (let i = 0; i < 3; i++) noise(t + i * 0.05, 0.012, 0.8 * v, 'bandpass', 2400, 2); },                       // floppy: three head steps
+  (t, v) => { noise(t, 0.035, 0.7 * v, 'highpass', 3500); tone(t, 0.03, 2300, 3000, 0.16 * v); },                           // scissors: single snip
+  (t, v) => { tone(t, 0.09, 347, 340, 0.3 * v); noise(t, 0.04, 0.5 * v, 'lowpass', 1600); },                                 // trash: lid tick
+];
+let ambGap = 0;
+const ENEMY_SFX = [
+  // 0 ghost: wavering "wooo-ooo" sliding down, plus a soft octave-down shadow
+  (t, v) => { tone(t, 0.62, 560, 330, 0.55 * v, 'square', 7, 28); tone(t, 0.62, 280, 165, 0.25 * v, 'triangle', 7, 14); },
+  // 1 floppy: ST drive seeking - head-step clicks over a low motor hum
+  (t, v) => { tone(t, 0.30, 98, 98, 0.22 * v);
+              for (let i = 0; i < 6; i++) noise(t + i * 0.042, 0.014, 0.9 * v, 'bandpass', 2400, 2); },
+  // 2 scissors: "snip-snip" - bright noise bursts with a tiny metallic chirp
+  (t, v) => { for (const dt of [0, 0.14]) { noise(t + dt, 0.04, 0.8 * v, 'highpass', 3500);
+              tone(t + dt, 0.035, 2200, 3100, 0.18 * v); } },
+  // 3 trash can: lid clank (inharmonic squares + low noise), then a smaller rattle as the lid flaps
+  (t, v) => { for (const [dt, k] of [[0, 1], [0.11, 0.55]]) {
+              tone(t + dt, 0.20, 233, 220, 0.38 * v * k); tone(t + dt, 0.13, 347, 340, 0.24 * v * k);
+              noise(t + dt, 0.07, 0.7 * v * k, 'lowpass', 1800); } },
+];
+// Knock-down: an impact that depends on the cause, then twinkling stars for the whole star animation (~1.1 s)
+function knockSound(cause) {
+  if (!sfxOn || !AC || !sfxBus || AC.state !== 'running') return;
+  try {
+    const t = AC.currentTime + 0.01;
+    if (cause === 'bonk') {            // head hits the line: cartoon "bonk"
+      tone(t, 0.14, 520, 95, 0.75); noise(t, 0.04, 0.5, 'lowpass', 1500);
+    } else if (cause === 'thud') {     // landing after a fall: heavier "thud"
+      tone(t, 0.18, 140, 48, 0.85); noise(t, 0.09, 0.7, 'lowpass', 700);
+    }
+    // stars: "tweet-tweet" trill alternating two high notes, fading out as Jack recovers
+    const notes = [1568, 2093, 1760, 2349];
+    for (let i = 0; i < 12; i++) {
+      const at = t + 0.12 + i * 0.08, k = 1 - i / 13;
+      tone(at, 0.055, notes[i % 4], notes[i % 4] * 1.03, 0.22 * k, i % 2 ? 'triangle' : 'square');
+    }
+  } catch (e) {}
+}
+function idleSound(kind, v) {
+  if (!sfxOn || !AC || !sfxBus || AC.state !== 'running') return;
+  try { ENEMY_IDLE[kind](AC.currentTime + 0.01, v); } catch (e) {}
+}
+function enemySound(kind, v) {
+  if (!sfxOn || !AC || !sfxBus || AC.state !== 'running') return;
+  try { ENEMY_SFX[kind](AC.currentTime + 0.01, v); } catch (e) {}
+}
+// ===== Music: original YM2149-style tune (KRC 2026), 3 voices + noise drums, 16-bar loop =====
+const BPM = 144, S16 = 60 / BPM / 4;
+const midi = n => { const m = /^([A-G])(#?)(\d)$/.exec(n); return 12 * (+m[3] + 1) + 'C D EF G A B'.indexOf(m[1]) + (m[2] ? 1 : 0); };
+const hz = m => 440 * Math.pow(2, (m - 69) / 12);
+// chords per bar: [root (bass octave 2), quality]
+const CHORDS = [['A',0],['F',1],['C',1],['G',1], ['A',0],['F',1],['E',1],['E',1],
+                ['C',1],['G',1],['A',0],['E',0], ['F',1],['C',1],['D',0],['E',1]];
+// lead: per bar, [note | '-', length in 16ths]; every bar sums to 16
+const LEAD = [
+  [['E5',2],['E5',1],['D5',1],['C5',2],['D5',2],['E5',4],['A4',2],['C5',2]],
+  [['F5',2],['E5',1],['D5',1],['C5',2],['A4',2],['C5',4],['-',2],['A4',2]],
+  [['G4',2],['C5',2],['E5',2],['G5',2],['F5',1],['E5',1],['D5',2],['E5',4]],
+  [['D5',2],['B4',2],['G4',2],['B4',2],['D5',6],['-',2]],
+  [['E5',2],['A5',2],['G5',1],['E5',1],['D5',2],['C5',2],['D5',2],['E5',4]],
+  [['F5',2],['A5',2],['G5',2],['F5',2],['E5',2],['D5',2],['C5',4]],
+  [['B4',2],['D5',2],['E5',2],['G#5',2],['B5',4],['A5',1],['G#5',1],['E5',2]],
+  [['E5',8],['-',4],['E4',2],['G#4',2]],
+  [['C5',2],['-',1],['C5',1],['E5',2],['G5',2],['A5',2],['G5',2],['E5',4]],
+  [['D5',2],['-',1],['D5',1],['G5',2],['B5',2],['A5',2],['G5',2],['D5',4]],
+  [['C6',4],['B5',2],['A5',2],['E5',4],['C5',2],['E5',2]],
+  [['B4',4],['D5',2],['E5',2],['G5',4],['F#5',2],['E5',2]],
+  [['A5',2],['A5',1],['G5',1],['F5',2],['A5',2],['C6',4],['A5',4]],
+  [['G5',2],['G5',1],['F5',1],['E5',2],['G5',2],['C6',4],['G5',4]],
+  [['F5',2],['E5',2],['D5',2],['F5',2],['A5',2],['F5',2],['D5',2],['F5',2]],
+  [['E5',2],['F5',1],['E5',1],['D5',2],['B4',2],['G#4',4],['B4',4]],
+];
+const SONG_STEPS = LEAD.length * 16, LEAD_AT = {};
+LEAD.forEach((bar, b) => { let st = b * 16; for (const [n, len] of bar) { if (n !== '-') LEAD_AT[st] = [midi(n), len]; st += len; } });
+let musicOn = TRUE, mStep = 0, mNextT = 0;
+try { musicOn = localStorage.getItem('krc.jumpingjack.music') !== '0'; } catch (e) {}
+
+function musicStep(step, t, bus) {
+  const bar = Math.floor(step / 16), s = step % 16, [root, major] = CHORDS[bar];
+  const r = midi(root + '2'), triad = [0, major ? 4 : 3, 7];
+  const ev = LEAD_AT[step];                                          // lead: square + gentle vibrato
+  if (ev) tone(t, ev[1] * S16 * 0.92, hz(ev[0]), hz(ev[0]), 0.55, 'square', 5.5, hz(ev[0]) * 0.006, bus);
+  if (s % 2 === 0) {                                                 // bass: bouncy octave pattern
+    const pat = [0, 12, 0, 12, 0, 12, 7, 12][s / 2];
+    tone(t, S16 * 1.6, hz(r + pat), hz(r + pat), 0.6, 'square', 0, 0, bus);
+  }
+  if (s % 4 === 0) {                                                 // the YM trademark: fast chord arpeggio
+    const o = AC.createOscillator(), g = AC.createGain(), dur = 4 * S16;
+    o.type = 'square';
+    for (let i = 0, tt = t; tt < t + dur; i++, tt += 0.025) o.frequency.setValueAtTime(hz(r + 24 + triad[i % 3]), tt);
+    env(g, t, 0.22, dur * 0.95); o.connect(g).connect(bus); o.start(t); o.stop(t + dur);
+  }
+  if (s === 0 || s === 8) { tone(t, 0.09, 150, 45, 0.7, 'square', 0, 0, bus); noise(t, 0.03, 0.35, 'lowpass', 400, 1, bus); }  // kick
+  if (s === 4 || s === 12) noise(t, 0.09, 0.45, 'bandpass', 1800, 0.8, bus);                                                  // snare
+  if (s % 4 === 2) noise(t, 0.02, 0.25, 'highpass', 7000, 1, bus);                                                             // hi-hat
+}
+const musicPlaying = () => musicOn && AC && musicBus && AC.state === 'running' && hidden && !helpflag && !overflag && level > 0;
+setInterval(() => {                                                  // look-ahead scheduler
+  if (!musicPlaying()) { mNextT = 0; return; }
+  const now = AC.currentTime;
+  if (mNextT < now) mNextT = now + 0.05;
+  try { while (mNextT < now + 0.25) { musicStep(mStep, mNextT, musicBus); mStep = (mStep + 1) % SONG_STEPS; mNextT += S16; } } catch (e) {}
+}, 40);
+
+const NO_CLICK = new Set(['Shift','Control','Alt','Meta','CapsLock','OS','Fn','AltGraph']);
+
+// ===== Input =====
+const held = { left: FALSE, right: FALSE };
+let jumpQ = FALSE, rightBtn = FALSE;
+
+function tryJump() {
+  checkjump(jack);
+  if (jumpflag) { score += 10; go_jump(jack); }
+  else { go_hit(jack); if (jack.y === JBOT) dropdead(); }
+  walk = 0;
+}
+
+function toggleHelp() { helpflag = !helpflag; }
+function undo() {
+  if (helpflag || aboutOpen) return;
+  if (overflag) gameover();
+  else if (hidden) show_mouse(); else hide_mouse();
+}
+
+// One evnt_multi() timer tick (time=33 → ~30 Hz)
+function tick() {
+  if (aboutOpen) return;
+  if (helpflag) { jumpQ = FALSE; return; }
+  if (levelend(jack)) setup(++level);
+  if (Start) { helpflag = TRUE; Start = FALSE; return; }
+  if (!hidden) { jumpQ = FALSE; mxold = mx; return; }
+
+  if (++monsterstepnum >= MAXMONSTER) monsterstepnum = 0;
+  for (let i = 0; i < monsternumber; i++) {
+    const m = monster[i]; go_monster(m);
+    if (m.cool > 0) m.cool--;
+    if (m.entered) {                                           // back on screen, on your floor or the one above
+      m.entered = FALSE;
+      if (m.cool <= 0 && (m.y === jack.y || m.y === jack.y - LSP)) { enemySound(m.what, 0.7); m.cool = 40; }
+    }
+    const dx = jack.x - m.x;                                   // enemies always move right
+    if (m.y === jack.y && dx > 0 && dx < 72 && m.cool <= 0) { enemySound(m.what, 1.0); m.cool = 75; }  // closing in on you
+    // ambient: every enemy on screen murmurs softly; louder when it shares or is just above your floor
+    if (--m.amb <= 0 && m.x > -24 && m.x < SW - 8) {
+      if (ambGap <= 0 && m.cool <= 0) {
+        const near = m.y === jack.y || m.y === jack.y - LSP;
+        idleSound(m.what, near ? 0.75 : 0.45);
+        ambGap = 12;                                           // at least 0.4 s between ambient sounds
+        m.amb = 45 + Rand(45);                                 // next one in 1.5-3 s
+      } else m.amb = 3 + Rand(6);                              // busy: try again shortly
+    }
+  }
+  if (ambGap > 0) ambGap--;
+  for (let i = 0; i < holenumber; i++) go_hole(hole[i]);
+  checkfall(jack);
+  checkmonster();
+  const wasKnocked = knockedflag;
+  if (fallflag) { jumpflag = FALSE; jumpcont = 0; fall_down(jack); }
+  else if (knockedflag) knocked_down(jack);
+  else if (jumpflag) go_jump(jack);
+  else {
+    if (jumpQ || rightBtn) { tryJump(); rightBtn = FALSE; }
+    else if (held.left) { go_left(jack); walk = 0; }
+    else if (held.right) { go_right(jack); walk = 0; }
+    if (!jumpflag && !knockedflag && hidden) {
+      // the original's mouse steering
+      if (walk === 1 && mx >= mxold - 5 && mx < mxold) walk = 0;
+      if (walk === 2 && mx <= mxold + 5 && mx > mxold) walk = 0;
+      if (mx > mxold + 5 || (mx === SW - 1 && walk) || walk === 1) { walk = 1; go_right(jack); }
+      if (mx < mxold - 5 || (mx === 0 && walk) || walk === 2) { walk = 2; go_left(jack); }
+    }
+    draw_jack(jack.x, jack.y, jack.sprite);
+  }
+  if ((knockedflag && !wasKnocked) || knockStarted) { knockSound(knockCause); }
+  knockStarted = FALSE;
+  jumpQ = FALSE;
+  mxold = mx;
+}
+
+addEventListener('keydown', e => {
+  const k = e.key;
+  ensureAC();
+  if (!NO_CLICK.has(k) && !e.metaKey) keyclick();   // TOS clicks on every key make, repeats included
+  if (aboutOpen) { if (k === 'Enter' || k === 'Escape' || k === ' ') { aboutOpen = FALSE; e.preventDefault(); } return; }
+  if (k === 'h' || k === 'H' || k === 'F1' || k === 'Help') { toggleHelp(); e.preventDefault(); return; }
+  if (k === 'Escape' || k === 'u' || k === 'U' || k === 'Undo') { undo(); e.preventDefault(); return; }
+  if (helpflag) { if (k === ' ' || k === 'Enter') { helpflag = FALSE; e.preventDefault(); } return; }
+  if (overflag && (k === ' ' || k === 'Enter')) { gameover(); e.preventDefault(); return; }
+  if (!hidden && (k === ' ' || k === 'Enter')) { hide_mouse(); e.preventDefault(); return; }
+  if (['o','O','n','N','7','ArrowLeft'].includes(k)) held.left = TRUE;
+  else if (['p','P','m','M','9','ArrowRight'].includes(k)) held.right = TRUE;
+  else if ([' ','8','Enter','ArrowUp'].includes(k)) { if (!e.repeat) jumpQ = TRUE; }
+  else return;
+  e.preventDefault();
+});
+addEventListener('keyup', e => {
+  const k = e.key;
+  if (['o','O','n','N','7','ArrowLeft'].includes(k)) held.left = FALSE;
+  if (['p','P','m','M','9','ArrowRight'].includes(k)) held.right = FALSE;
+});
+addEventListener('blur', () => { held.left = held.right = FALSE; if (hidden && !overflag) show_mouse(); });
+
+function toScreen(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: Math.floor((e.clientX - r.left) * SW / r.width), y: Math.floor((e.clientY - r.top) * SH / r.height) };
+}
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mx = Math.max(0, Math.min(SW - 1, toScreen(e).x)); });
+cv.addEventListener('pointerdown', e => {
+  ensureAC();
+  const p = toScreen(e);
+  if (aboutOpen) { const b = aboutOK(); if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) aboutOpen = FALSE; return; }
+  if (helpflag) { helpflag = FALSE; return; }
+  if (e.button === 2) { if (overflag) gameover(); else if (hidden) rightBtn = TRUE; }
+  else if (e.button === 0 && !hidden && !overflag) hide_mouse();
+  else if (e.button === 0 && overflag) gameover();
+});
+document.querySelectorAll('#pad button').forEach(b => {
+  const k = b.dataset.k;
+  b.addEventListener('pointerdown', e => {
+    e.preventDefault(); ensureAC();
+    if (k === 'music') { musicOn = !musicOn; b.textContent = musicOn ? 'MUSIC ✓' : 'MUSIC ✗';
+      try { localStorage.setItem('krc.jumpingjack.music', musicOn ? '1' : '0'); } catch (err) {} return; }
+    if (k === 'sfx') { sfxOn = !sfxOn; b.textContent = sfxOn ? 'SFX ✓' : 'SFX ✗';
+      try { localStorage.setItem('krc.jumpingjack.sfx', sfxOn ? '1' : '0'); } catch (err) {}
+      if (sfxOn) enemySound(Rand(4), 0.8); return; }
+    if (k === 'click') { clickOn = !clickOn; b.textContent = clickOn ? 'CLICK ✓' : 'CLICK ✗';
+      try { localStorage.setItem('krc.jumpingjack.click', clickOn ? '1' : '0'); } catch (err) {}
+      if (clickOn) keyclick(); return; }
+    keyclick();
+    if (aboutOpen) { aboutOpen = FALSE; return; }
+    if (helpflag) { helpflag = FALSE; return; }
+    if (k === 'undo') { undo(); return; }
+    if (overflag) { gameover(); return; }
+    if (!hidden) { hide_mouse(); return; }
+    if (k === 'jump') jumpQ = TRUE; else held[k] = TRUE;
+  });
+  const up = () => { if (k === 'left' || k === 'right') held[k] = FALSE; };
+  b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+});
+
+// ===== Rendering: GEM desktop, window, playfield =====
+const desk = (() => {
+  const c = document.createElement('canvas'); c.width = 2; c.height = 2;
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 2, 2);
+  x.fillStyle = '#000'; x.fillRect(0, 0, 1, 1); x.fillRect(1, 1, 1, 1);
+  return g.createPattern(c, 'repeat');
+})();
+const FONT = 'bold 13px "Courier New", Courier, monospace';
+// 5x7 pixel font for the 8-px HUD row (crisp at low res, unlike browser text)
+const FONT5 = {
+  '0':'01110100011001110101110011000101110','1':'00100011000010000100001000010001110','2':'01110100010000100010001000100011111',
+  '3':'11111000100010000010000011000101110','4':'00010001100101010010111110001000010','5':'11111100001111000001000011000101110',
+  '6':'00110010001000011110100011000101110','7':'11111000010001000100010000100001000','8':'01110100011000101110100011000101110',
+  '9':'01110100011000101111000010001001100',' ':'00000000000000000000000000000000000',':':'00000011000110000000011000110000000',
+  'A':'01110100011000111111100011000110001','C':'01110100011000010000100001000101110','D':'11100100101000110001100011001011100',
+  'E':'11111100001000011110100001000011111','G':'01110100011000010111100011000101111','H':'10001100011000111111100011000110001',
+  'I':'01110001000010000100001000010001110','L':'10000100001000010000100001000011111','M':'10001110111010110101100011000110001',
+  'O':'01110100011000110001100011000101110','P':'11110100011000111110100001000010000','R':'11110100011000111110101001001010001',
+  'S':'01111100001000001110000010000111110','U':'10001100011000110001100011000101110','V':'10001100011000110001100010101000100',
+  'K':'10001100101010011000101001001010001','N':'10001100011100110101100111000110001','T':'11111001000010000100001000010000100'
+};
+function ptext(str, x, y, color = '#000', scale = 1) {
+  g.fillStyle = color;
+  for (const ch of str.toUpperCase()) {
+    const f = FONT5[ch] || FONT5[' '];
+    for (let i = 0; i < 35; i++) if (f[i] === '1') g.fillRect(x + (i % 5) * scale, y + Math.floor(i / 5) * scale, scale, scale);
+    x += 6 * scale;
+  }
+}
+function txt(s, x, y, color = '#000') { g.fillStyle = color; g.font = FONT; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(s, x, y); }
+const pad = (n, l) => String(n).padStart(l, '0');
+
+function drawDesktop() {
+  g.fillStyle = '#24b624'; g.fillRect(0, 0, SW, SH);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, SW, 19);
+  g.fillStyle = '#000'; g.fillRect(0, 19, SW, 1);
+  if (aboutOpen) { g.fillRect(8, 0, 48, 19); txt(' Desk', 8, 14, '#fff'); } else txt(' Desk', 8, 14);
+  txt(' File', 60, 14);
+}
+
+function drawWindow() {
+  g.fillStyle = '#000'; g.fillRect(WX, WY, MAXX, MAXY);
+  g.fillStyle = '#fff'; g.fillRect(WX + 1, WY + 1, MAXX - 2, TITLE_H - 1);
+  // closer box
+  g.fillStyle = '#000'; g.fillRect(WX + TITLE_H, WY + 1, 1, TITLE_H - 1);
+  g.strokeStyle = '#000'; g.lineWidth = 1; g.strokeRect(WX + 5.5, WY + 5.5, 8, 8);
+  // mover bar stripes
+  g.fillStyle = '#000';
+  for (let y = WY + 3; y < WY + TITLE_H - 1; y += 2) g.fillRect(WX + TITLE_H + 2, y, MAXX - TITLE_H - 4, 1);
+  const title = ' Jumping Jack Colour - KRC Games 1993/2026 ';
+  g.font = FONT; const tw = Math.ceil(g.measureText(title).width);
+  const tx = WX + Math.floor((MAXX - tw) / 2);
+  g.fillStyle = '#fff'; g.fillRect(tx, WY + 2, tw, TITLE_H - 3);
+  txt(title, tx, WY + 14);
+  g.fillStyle = '#000'; g.fillRect(WX, WY + TITLE_H, MAXX, 1);
+  g.fillStyle = BG; g.fillRect(xwork, ywork, wwork, hwork);
+}
+
+function hline(x1, x2, y, color) {   // vsl_width 2 polyline
+  const a = Math.max(0, Math.min(x1, x2)), b = Math.min(wwork, Math.max(x1, x2));
+  if (b <= a) return;
+  g.fillStyle = color; g.fillRect(xwork + a, ywork + y, b - a, 2);
+}
+
+function drawPlayfield() {
+  g.fillStyle = BG; g.fillRect(0, 0, SW, SH);
+  for (let k = 0; k < NLINES; k++) hline(0, SW, LINE0 + k * LSP, FLOOR[k % FLOOR.length]);
+  for (let i = 0; i < holenumber; i++) {          // draw_hole()
+    const h = hole[i];
+    if (h.x > wwork - holelenght) hline(0, holelenght + h.x - wwork, h.y === BOTTOM ? LINE0 : h.y + LSP, BG);
+    hline(h.x, h.x + holelenght, h.y, BG);
+  }
+  for (let i = 0; i < monsternumber; i++) g.drawImage(monster[i].sprite, Math.round(monster[i].x), monster[i].y);
+  if (level > 0) g.drawImage(shown.spr, Math.round(shown.x), Math.round(shown.y));
+
+  // HUD on the bottom 8-px row, below the ground
+  g.fillStyle = '#000'; g.fillRect(0, GROUND + 1, SW, SH - GROUND - 1);
+  const L = '#b6b6b6', V = '#ffdb00', ty = GROUND + 1;
+  ptext('LIVES', 3, ty, L);   ptext(String(lives), 39, ty, V);
+  ptext('LEVEL', 58, ty, L);  ptext(String(level), 94, ty, V);
+  ptext('HI', 120, ty, L);    ptext(pad(hightscore, 6), 138, ty, V);
+  ptext('SCORE', 208, ty, L); ptext(pad(score, 6), 244, ty, V);
+
+  if (gameOverShown) {
+    const w = 9 * 12, x = Math.floor((SW - w) / 2), y = 82;
+    g.fillStyle = '#000'; g.fillRect(x - 6, y - 6, w + 10, 26);
+    g.fillStyle = '#fff'; g.fillRect(x - 5, y - 5, w + 8, 24);
+    ptext('GAME OVER', x, y, '#db0000', 2);
+  }
+  if (!hidden && !overflag && !helpflag && level > 0) ptext('PAUSED', SW / 2 - 18, 4, '#db0000');
+  if (helpflag) g.drawImage(helpCanvas, Math.floor((SW - 240) / 2), Math.floor((GROUND - 156) / 2));
+}
+
+function render() { drawPlayfield(); }
+
+{ const cb = document.querySelector('#pad button[data-k="click"]'); if (cb) cb.textContent = clickOn ? 'CLICK ✓' : 'CLICK ✗';
+  const sb = document.querySelector('#pad button[data-k="sfx"]'); if (sb) sb.textContent = sfxOn ? 'SFX ✓' : 'SFX ✗';
+  const mb = document.querySelector('#pad button[data-k="music"]'); if (mb) mb.textContent = musicOn ? 'MUSIC ✓' : 'MUSIC ✗'; }
+
+// ===== Main loop: fixed 30 Hz like evnt_multi(MU_TIMER, 33ms) =====
+const TICK = 1000 / 30;
+let acc = 0, last = performance.now();
+let lastErr = null;
+function showErr(msg) {
+  lastErr = String(msg);
+  try {
+    g.fillStyle = '#ffffff'; g.fillRect(0, 60, SW, 64);
+    g.fillStyle = '#db0000'; g.fillRect(0, 60, SW, 1); g.fillRect(0, 123, SW, 1);
+    g.fillStyle = '#000'; g.font = '8px monospace'; g.textAlign = 'left'; g.textBaseline = 'top';
+    g.fillText('JS ERROR - please send this to Claude:', 4, 64);
+    const words = lastErr.split(' '); let line = '', y = 76;
+    for (const w of words) { if ((line + w).length > 52) { g.fillText(line, 4, y); y += 10; line = ''; } line += w + ' '; }
+    g.fillText(line, 4, y); g.fillText(navigator.userAgent.slice(0, 52), 4, 112);
+  } catch (e) {}
+}
+addEventListener('error', e => showErr((e.message || e) + ' @' + (e.lineno || '?')));
+function frame(now) {
+  requestAnimationFrame(frame);                 // keep the loop alive even if a frame throws
+  try {
+    acc += Math.min(now - last, 250); last = now;
+    while (acc >= TICK) { tick(); acc -= TICK; }
+    render();
+    if (lastErr) showErr(lastErr);
+  } catch (e) { showErr((e && e.stack ? e.stack.split('\n').slice(0, 2).join(' ') : e)); }
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
