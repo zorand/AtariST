@@ -2,26 +2,66 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
 <title>Jumping Jack Colour 320×200 — KRC Games 1993 / 2026</title>
 <style>
-  html,body{margin:0;height:100%;background:#111;color:#aaa;font-family:monospace}
-  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
-  canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#fff;touch-action:none;box-shadow:0 0 0 12px #2a2a2a,0 0 40px #000}
+  html,body{margin:0;height:100%;background:#111;color:#aaa;font-family:monospace;overscroll-behavior:none;overflow:hidden}
+  body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+  #app{height:100vh;height:100dvh;box-sizing:border-box;display:grid;gap:6px;
+       padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+       grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
+       grid-template-areas:"top top" "game game" "jump move" "hint hint"}
+  #app.lefty{grid-template-areas:"top top" "game game" "move jump" "hint hint"}
+  #top{grid-area:top;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;padding:6px 4px 0}
+  #top button{font:inherit;font-size:11px;padding:7px 6px;white-space:nowrap;background:#ddd;color:#000;border:2px solid #000;border-radius:0;touch-action:manipulation}
+  #top button:active{background:#000;color:#fff}
+  #game{grid-area:game;display:flex;align-items:flex-start;padding-top:6px;justify-content:center;min-height:0;min-width:0;overflow:hidden}
+  canvas{image-rendering:pixelated;image-rendering:crisp-edges;background:#fff;touch-action:none;box-shadow:0 0 0 4px #2a2a2a}
   canvas.nocursor{cursor:none}
-  #pad{display:flex;gap:12px;user-select:none;-webkit-user-select:none}
-  #pad button{font:inherit;font-size:20px;width:64px;height:50px;background:#ddd;color:#000;border:2px solid #000;border-radius:0;touch-action:none}
-  #pad button:active{background:#000;color:#fff}
-  .hint{font-size:12px;color:#777;text-align:center;line-height:1.5}
+  .ctl{display:flex;align-items:center;gap:12px;padding:4px 14px 14px}
+  /* outer edges of the thumb controls line up with the game screen (--side is set by fit()) */
+  #ctl-jump{grid-area:jump;justify-content:flex-start;padding-left:var(--side,14px)}
+  #ctl-move{grid-area:move;justify-content:flex-end;padding-right:var(--side,14px)}
+  #app.lefty #ctl-jump{justify-content:flex-end;padding-left:14px;padding-right:var(--side,14px)}
+  #app.lefty #ctl-move{justify-content:flex-start;padding-right:14px;padding-left:var(--side,14px)}
+  /* thumb buttons: low-res pixel art (21x21 / 25x25 "ST pixels"), scaled up by a whole number --px */
+  .big{width:calc(var(--px,4px) * 21);height:calc(var(--px,4px) * 21);flex-shrink:0;padding:0;border:0;border-radius:0;
+       background:transparent center/100% 100% no-repeat;image-rendering:pixelated;image-rendering:crisp-edges;
+       font-size:0;color:transparent;touch-action:none;cursor:pointer}
+  .big.jump{width:calc(var(--px,4px) * 25);height:calc(var(--px,4px) * 25)}
+  .big:focus{outline:none}
+  @media (max-width:360px){
+    .ctl{padding:4px 10px 12px;gap:10px} #top button{font-size:10px;padding:6px 4px}
+  }
+  .hint{grid-area:hint;font-size:12px;color:#777;text-align:center;line-height:1.5;padding-bottom:6px}
+  @media (hover:none){.hint{display:none}}
+  /* phone in landscape: controls on either side of the game */
+  @media (orientation:landscape) and (max-height:540px){
+    #app{grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr);
+         grid-template-areas:"top top top" "jump game move"}
+    #app.lefty{grid-template-areas:"top top top" "move game jump"}
+    #top{padding-top:4px} #top button{padding:4px 8px;font-size:12px}
+    #game{align-items:center;padding-top:0}
+    .ctl{gap:10px;justify-content:center !important}
+    #app #ctl-jump, #app #ctl-move, #app.lefty #ctl-jump, #app.lefty #ctl-move{padding:0 12px}
+    .hint{display:none}
+  }
 </style>
 </head>
 <body>
-<canvas id="st" width="320" height="200"></canvas>
-<div id="pad">
-  <button data-k="left">◀</button><button data-k="jump">▲</button><button data-k="right">▶</button><button data-k="undo">UNDO</button><button data-k="click" style="width:96px;font-size:14px">CLICK ✓</button><button data-k="sfx" style="width:84px;font-size:14px">SFX ✓</button><button data-k="music" style="width:100px;font-size:14px">MUSIC ✓</button>
+<div id="app">
+  <div id="top">
+    <button data-k="undo">⏸ PAUSE</button><button data-k="help">HELP</button><button data-k="click">CLICK ✓</button><button data-k="sfx">SFX ✓</button><button data-k="music">MUSIC ✓</button><button data-k="hand">HAND: R</button>
+  </div>
+  <div id="game"><canvas id="st" width="320" height="200"></canvas></div>
+  <div id="ctl-jump" class="ctl"><button class="big jump" data-k="jump" aria-label="Jump"></button></div>
+  <div id="ctl-move" class="ctl"><button class="big" data-k="left" aria-label="Left"></button><button class="big" data-k="right" aria-label="Right"></button></div>
+  <div class="hint">Left: O N 7 ← · Right: P M 9 → · Jump: Space 8 Enter ↑ / right mouse · Mouse moves walk<br>
+  HELP = H or F1 · PAUSE = Esc (also restarts after game over) · Touch: drag ←/→ to walk, swipe ↑ to jump</div>
 </div>
-<div class="hint">Left: O N 7 ← · Right: P M 9 → · Jump: Space 8 Enter ↑ / right mouse · Mouse moves walk<br>HELP = H or F1 · UNDO = Esc (pause / restart) · TOS keyclick on every key (toggle with CLICK)</div><div hidden>
-HELP = H or F1 · UNDO = Esc (pause / restart after game over) · click “Desk” for the info box · TOS keyclick on every keypress (toggle with CLICK)</div>
 
 <script>
 'use strict';
@@ -33,13 +73,26 @@ const cv = document.getElementById('st'), g = cv.getContext('2d');
 const SW = 320, SH = 200;
 g.imageSmoothingEnabled = false;
 
+const gameEl = document.getElementById('game'), appEl = document.getElementById('app');
+let fitW = 0, fitH = 0;
 function fit() {
-  const pad = 160;
-  const fitS = Math.min((innerWidth - 24) / SW, (innerHeight - pad) / SH);
-  const s = fitS >= 1 ? Math.floor(fitS) : Math.max(0.5, fitS);
-  cv.style.width = SW * s + 'px'; cv.style.height = SH * s + 'px';
+  fitW = gameEl.clientWidth; fitH = gameEl.clientHeight;
+  const w = fitW - 8, h = fitH - 8;
+  const f = Math.min(w / SW, h / SH);
+  const s = f >= 2 ? Math.floor(f) : Math.max(0.5, f);          // crisp integer scale when there's room
+  const cw = Math.floor(SW * s);
+  cv.style.width = cw + 'px'; cv.style.height = Math.floor(SH * s) + 'px';
+  appEl.style.setProperty('--side', Math.max(6, Math.round((fitW - cw) / 2)) + 'px');
+  const land = matchMedia('(orientation:landscape) and (max-height:540px)').matches;
+  const px = land ? 3 : Math.max(2, Math.min(4, Math.floor(Math.min(84, innerWidth * 0.2) / 21)));
+  appEl.style.setProperty('--px', px + 'px');
 }
-addEventListener('resize', fit); fit();
+addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 200));
+if (window.ResizeObserver) new ResizeObserver(fit).observe(gameEl);
+fit();
+let lefty = false;
+try { lefty = localStorage.getItem('krc.jumpingjack.lefty') === '1'; } catch (e) {}
+appEl.classList.toggle('lefty', lefty);
 
 // Turn a list of 32-bit rows into an offscreen canvas (black pixels, transparent elsewhere — plus an opaque variant)
 function spriteCanvas(rows, opaque) {
@@ -635,10 +688,13 @@ function tick() {
     else if (held.right) { go_right(jack); walk = 0; }
     if (!jumpflag && !knockedflag && hidden) {
       // the original's mouse steering
-      if (walk === 1 && mx >= mxold - 5 && mx < mxold) walk = 0;
-      if (walk === 2 && mx <= mxold + 5 && mx > mxold) walk = 0;
-      if (mx > mxold + 5 || (mx === SW - 1 && walk) || walk === 1) { walk = 1; go_right(jack); }
-      if (mx < mxold - 5 || (mx === 0 && walk) || walk === 2) { walk = 2; go_left(jack); }
+      if (!touch) {                                            // mouse: per-tick deltas, exactly as in 1993
+        if (walk === 1 && mx >= mxold - 5 && mx < mxold) walk = 0;
+        if (walk === 2 && mx <= mxold + 5 && mx > mxold) walk = 0;
+        if (mx > mxold + 5 || (mx === SW - 1 && walk)) walk = 1;
+        if (mx < mxold - 5 || (mx === 0 && walk)) walk = 2;
+      }                                                        // touch: `walk` is set by the drag handler
+      if (walk === 1) go_right(jack); else if (walk === 2) go_left(jack);
     }
     draw_jack(jack.x, jack.y, jack.sprite);
   }
@@ -676,20 +732,55 @@ function toScreen(e) {
   return { x: Math.floor((e.clientX - r.left) * SW / r.width), y: Math.floor((e.clientY - r.top) * SH / r.height) };
 }
 cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mx = Math.max(0, Math.min(SW - 1, toScreen(e).x)); });
+let touch = null;                                   // active finger on the playfield
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse') { mx = Math.max(0, Math.min(SW - 1, toScreen(e).x)); return; }
+  if (!touch || e.pointerId !== touch.id) return;
+  e.preventDefault();
+  const dy = touch.y0 - e.clientY, dx = e.clientX - touch.x0;
+  if (!touch.swiped && dy > 28 && dy > 1.5 * Math.abs(dx)) {   // swipe up -> jump
+    touch.swiped = true; walk = 0; mxold = mx;
+    if (hidden && !overflag && !helpflag) { keyclick(); jumpQ = TRUE; }
+    return;
+  }
+  if (touch.swiped) return;
+  // horizontal drag steers like the 1993 mouse: a nudge starts walking that keeps going while the finger
+  // rests; a small move back stops, a bigger one turns around. Measured from an anchor, not per tick,
+  // because a finger moves more slowly than a flicked mouse.
+  mx = Math.max(0, Math.min(SW - 1, toScreen(e).x));
+  const a = touch.anchor;
+  if (walk === 0) { if (mx >= a + 6) { walk = 1; touch.anchor = mx; } else if (mx <= a - 6) { walk = 2; touch.anchor = mx; } }
+  else if (walk === 1) { if (mx > a) touch.anchor = mx; else if (mx <= a - 4) { walk = 0; touch.anchor = mx; } }
+  else if (walk === 2) { if (mx < a) touch.anchor = mx; else if (mx >= a + 4) { walk = 0; touch.anchor = mx; } }
+});
+const endTouch = e => { if (touch && e.pointerId === touch.id) { touch = null; walk = 0; mxold = mx; } };
+cv.addEventListener('pointerup', endTouch); cv.addEventListener('pointercancel', endTouch);
 cv.addEventListener('pointerdown', e => {
   ensureAC();
   const p = toScreen(e);
+  if (e.pointerType !== 'mouse') {
+    mx = mxold = Math.max(0, Math.min(SW - 1, p.x)); walk = 0;
+    touch = { id: e.pointerId, x0: e.clientX, y0: e.clientY, swiped: false, anchor: mx };
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+    if (helpflag) { helpflag = FALSE; return; }
+    if (overflag) { if (performance.now() >= gameOverAt) gameover(); return; }
+    if (!hidden) hide_mouse();
+    return;
+  }
   if (aboutOpen) { const b = aboutOK(); if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) aboutOpen = FALSE; return; }
   if (helpflag) { helpflag = FALSE; return; }
   if (e.button === 2) { if (overflag) gameover(); else if (hidden) rightBtn = TRUE; }
   else if (e.button === 0 && !hidden && !overflag) hide_mouse();
-  else if (e.button === 0 && overflag) gameover();
+  else if (e.button === 0 && overflag && performance.now() >= gameOverAt) gameover();
 });
-document.querySelectorAll('#pad button').forEach(b => {
+document.querySelectorAll('#app button[data-k]').forEach(b => {
   const k = b.dataset.k;
   b.addEventListener('pointerdown', e => {
     e.preventDefault(); ensureAC();
+    if (k === 'hand') { lefty = !lefty; appEl.classList.toggle('lefty', lefty); updateLabels(); fit();
+      try { localStorage.setItem('krc.jumpingjack.lefty', lefty ? '1' : '0'); } catch (err) {} return; }
+    if (k === 'help') { keyclick(); if (!aboutOpen) toggleHelp(); return; }
     if (k === 'music') { musicOn = !musicOn; b.textContent = musicOn ? 'MUSIC ✓' : 'MUSIC ✗';
       try { localStorage.setItem('krc.jumpingjack.music', musicOn ? '1' : '0'); } catch (err) {} return; }
     if (k === 'sfx') { sfxOn = !sfxOn; b.textContent = sfxOn ? 'SFX ✓' : 'SFX ✗';
@@ -705,10 +796,14 @@ document.querySelectorAll('#pad button').forEach(b => {
     if (overflag) { gameover(); return; }
     if (!hidden) { hide_mouse(); return; }
     if (k === 'jump') jumpQ = TRUE; else held[k] = TRUE;
+    if (b.classList.contains('big')) { b.classList.add('down'); paintButtons(); try { b.setPointerCapture(e.pointerId); } catch (err) {} }
   });
-  const up = () => { if (k === 'left' || k === 'right') held[k] = FALSE; };
-  b.addEventListener('pointerup', up); b.addEventListener('pointerleave', up); b.addEventListener('pointercancel', up);
+  const up = () => { if (b.classList.contains('down')) { b.classList.remove('down'); paintButtons(); } if (k === 'left' || k === 'right') held[k] = FALSE; };
+  b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
 });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { held.left = held.right = FALSE; if (hidden && !overflag) show_mouse(); } });
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });   // no double-tap zoom
 
 // ===== Rendering: GEM desktop, window, playfield =====
 const desk = (() => {
@@ -806,11 +901,54 @@ function drawPlayfield() {
   if (helpflag) g.drawImage(helpCanvas, Math.floor((SW - 240) / 2), Math.max(0, JBOT - 156 - 3));
 }
 
-function render() { drawPlayfield(); }
+// ===== Thumb buttons as low-res pixel art (normal + pressed), drawn once =====
+const TINY = { J: '001001001101010', U: '101101101101111', M: '101111111101101', P: '110101110100100' };   // 3x5
+function buttonArt(size, glyph, face, pressed) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const x = c.getContext('2d'), r = size / 2 - 0.5, m = (size - 1) / 2;
+  const inside = (i, j) => (i - m) * (i - m) + (j - m) * (j - m) <= (r + 0.3) * (r + 0.3);
+  const fill = pressed ? '#000000' : face, ink = pressed ? '#ffffff' : '#000000';
+  const hi = pressed ? '#494949' : '#ffffff', lo = pressed ? '#242424' : (face === '#ffdb00' ? '#b69200' : '#929292');
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    if (!inside(i, j)) continue;
+    const edge = !inside(i - 1, j) || !inside(i + 1, j) || !inside(i, j - 1) || !inside(i, j + 1);
+    let col = fill;
+    if (edge) col = '#000000';
+    else if (!inside(i - 2, j - 2)) col = hi;          // top-left highlight
+    else if (!inside(i + 2, j + 2)) col = lo;          // bottom-right shade
+    x.fillStyle = col; x.fillRect(i, j, 1, 1);
+  }
+  x.fillStyle = ink;
+  const dot = (i, j) => x.fillRect(i, j, 1, 1);
+  if (glyph === 'left' || glyph === 'right') {          // pixel arrow: triangle + stem
+    for (let k = 0; k <= 5; k++) for (let d = -k; d <= k; d++) dot(glyph === 'left' ? 5 + k : 15 - k, 10 + d);
+    for (let k = 0; k < 4; k++) for (let d = -1; d <= 1; d++) dot(glyph === 'left' ? 11 + k : 9 - k, 10 + d);
+  } else {                                              // jump: big up arrow + tiny "JUMP"
+    for (let k = 0; k <= 7; k++) for (let d = -k; d <= k; d++) dot(12 + d, 3 + k);
+    [...'JUMP'].forEach((ch, n) => { for (let q = 0; q < 15; q++) if (TINY[ch][q] === '1') dot(5 + n * 4 + q % 3, 14 + Math.floor(q / 3)); });
+  }
+  return c.toDataURL();
+}
+const ART = {};
+for (const [k, size, face] of [['left', 21, '#dbdbdb'], ['right', 21, '#dbdbdb'], ['jump', 25, '#ffdb00']])
+  ART[k] = [buttonArt(size, k, face, false), buttonArt(size, k, face, true)];
+function paintButtons() {
+  document.querySelectorAll('.big').forEach(b => { b.style.backgroundImage = 'url(' + ART[b.dataset.k][b.classList.contains('down') ? 1 : 0] + ')'; });
+}
+paintButtons();
 
-{ const cb = document.querySelector('#pad button[data-k="click"]'); if (cb) cb.textContent = clickOn ? 'CLICK ✓' : 'CLICK ✗';
-  const sb = document.querySelector('#pad button[data-k="sfx"]'); if (sb) sb.textContent = sfxOn ? 'SFX ✓' : 'SFX ✗';
-  const mb = document.querySelector('#pad button[data-k="music"]'); if (mb) mb.textContent = musicOn ? 'MUSIC ✓' : 'MUSIC ✗'; }
+function render() {
+  if (gameEl.clientWidth !== fitW || gameEl.clientHeight !== fitH) fit();   // layout changed (rotation, toolbar, hand swap)
+  drawPlayfield(); updateLabels();
+}
+
+function updateLabels() {
+  const set = (k, t) => { const el = document.querySelector('#app button[data-k="' + k + '"]'); if (el && el.textContent !== t) el.textContent = t; };
+  set('click', clickOn ? 'CLICK ✓' : 'CLICK ✗'); set('sfx', sfxOn ? 'SFX ✓' : 'SFX ✗'); set('music', musicOn ? 'MUSIC ✓' : 'MUSIC ✗');
+  set('hand', lefty ? 'HAND: L' : 'HAND: R');
+  set('undo', overflag ? '↻ AGAIN' : (!hidden && level > 0) ? '▶ PLAY' : '⏸ PAUSE');
+}
+updateLabels();
 
 // ===== Main loop: fixed 30 Hz like evnt_multi(MU_TIMER, 33ms) =====
 const TICK = 1000 / 30;
