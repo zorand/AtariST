@@ -799,7 +799,9 @@ function drawPlayfield() {
     g.fillStyle = '#fff'; g.fillRect(x - 5, y - 5, w + 8, 24);
     ptext('GAME OVER', x, y, '#db0000', 2);
   }
-  if (!hidden && !overflag && !helpflag && level > 0) ptext('PAUSED', SW / 2 - 18, 4, '#db0000');
+  if (!hidden && !overflag && !helpflag && level > 0) {          // just below the finish line, on a white patch
+    const py = LINE0 + 6; g.fillStyle = BG; g.fillRect(SW / 2 - 21, py - 2, 41, 11); ptext('PAUSED', SW / 2 - 18, py, '#db0000');
+  }
   // splash sits at the top so Jack (standing on the ground) stays fully visible below it
   if (helpflag) g.drawImage(helpCanvas, Math.floor((SW - 240) / 2), Math.max(0, JBOT - 156 - 3));
 }
