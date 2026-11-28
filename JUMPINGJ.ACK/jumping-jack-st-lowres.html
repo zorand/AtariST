@@ -31,7 +31,7 @@
   .big{width:calc(var(--px,4px) * 21);height:calc(var(--px,4px) * 21);flex-shrink:0;padding:0;border:0;border-radius:0;
        background:transparent center/100% 100% no-repeat;image-rendering:pixelated;image-rendering:crisp-edges;
        font-size:0;color:transparent;touch-action:none;cursor:pointer}
-  .big.jump{width:calc(var(--px,4px) * 25);height:calc(var(--px,4px) * 25)}
+  .big.jump{width:calc(var(--px,4px) * 29);height:calc(var(--px,4px) * 29)}
   .big:focus{outline:none}
   @media (max-width:360px){
     .ctl{padding:4px 10px 12px;gap:10px} #top button{font-size:10px;padding:6px 4px}
@@ -408,8 +408,8 @@ function show_mouse() { hidden = FALSE; cv.classList.remove('nocursor'); }
 //   reg13  = 3       -> envelope shape \___ (single decay, then hold at 0)
 //   reg11/12 = 0x0180 -> envelope period 384: 32 steps × 8×384 clocks ≈ 49 ms total
 const YM_CLOCK = 2000000;
-let clickOn = TRUE, AC = null, clickBuf = null, clickSrc = null;
-try { clickOn = localStorage.getItem('krc.jumpingjack.click') !== '0'; } catch (e) {}
+let clickOn = FALSE, AC = null, clickBuf = null, clickSrc = null, lastClickAt = -1;
+try { clickOn = localStorage.getItem('krc.jumpingjack.click') === '1'; } catch (e) {}   // keyclick off by default
 
 function buildClick(ctx) {
   const sr = ctx.sampleRate;
@@ -478,14 +478,20 @@ document.addEventListener('visibilitychange', () => {
   try { if (document.hidden) silentEl.pause(); else { const p = silentEl.play(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
 });
 
-function keyclick() {
-  if (!clickOn || !ensureAC()) return;
+// One click player for both uses; a second click within 60 ms is dropped, so a keyboard jump with
+// CLICK on gives one click, not two.
+function playClick() {
+  if (!ensureAC()) return;
   try {
+    if (AC.currentTime - lastClickAt < 0.06) return;
+    lastClickAt = AC.currentTime;
     if (clickSrc) { try { clickSrc.stop(); } catch (e) {} }   // one YM voice: retrigger, don't stack
     clickSrc = AC.createBufferSource(); clickSrc.buffer = clickBuf;
     clickSrc.connect(AC.chain); clickSrc.start();
   } catch (e) {}
 }
+function keyclick() { if (clickOn) playClick(); }      // TOS keyclick on every key / button (CLICK button)
+function jumpClick() { if (sfxOn) playClick(); }       // the same click whenever Jack jumps (SFX button)
 // ===== Enemy sound effects: YM2149-style (square waves + stepped noise), mono =====
 let sfxOn = TRUE, sfxBus = null, noiseBuf = null, musicBus = null;
 try { sfxOn = localStorage.getItem('krc.jumpingjack.sfx') !== '0'; } catch (e) {}
@@ -718,7 +724,7 @@ function tick() {
   else if (knockedflag) knocked_down(jack);
   else if (jumpflag) go_jump(jack);
   else {
-    if (jumpQ || rightBtn) { tryJump(); rightBtn = FALSE; }
+    if (jumpQ || rightBtn) { jumpClick(); tryJump(); rightBtn = FALSE; }
     else if (held.left) { go_left(jack); walk = 0; }
     else if (held.right) { go_right(jack); walk = 0; }
     if (!jumpflag && !knockedflag && hidden) {
@@ -790,7 +796,7 @@ appEl.addEventListener('pointermove', e => {
   const dy = touch.y0 - e.clientY, dx = e.clientX - touch.x0, x = e.clientX, a = touch.anchor;
   if (!touch.swiped && dy > T_SWIPE && dy > 1.5 * Math.abs(dx)) {          // swipe up -> jump
     touch.swiped = true; walk = 0;
-    if (hidden && !overflag && !helpflag) { keyclick(); jumpQ = TRUE; }
+    if (hidden && !overflag && !helpflag) jumpQ = TRUE;
     return;
   }
   if (touch.swiped) return;
@@ -832,11 +838,20 @@ document.querySelectorAll('#app button[data-k]').forEach(b => {
     if (overflag) { gameover(); return; }
     if (!hidden) { hide_mouse(); return; }
     if (k === 'jump') jumpQ = TRUE; else held[k] = TRUE;
-    if (b.classList.contains('big')) { b.classList.add('down'); paintButtons(); try { b.setPointerCapture(e.pointerId); } catch (err) {} }
+    if (b.classList.contains('big')) { b.classList.add('down'); paintButtons(); b.sw = { id: e.pointerId, y0: e.clientY, x0: e.clientX, done: false };
+      try { b.setPointerCapture(e.pointerId); } catch (err) {} }
   });
-  const up = () => { if (b.classList.contains('down')) { b.classList.remove('down'); paintButtons(); } if (k === 'left' || k === 'right') held[k] = FALSE; };
+  const up = () => { b.sw = null; if (b.classList.contains('down')) { b.classList.remove('down'); paintButtons(); } if (k === 'left' || k === 'right') held[k] = FALSE; };
   b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('lostpointercapture', up);
   b.addEventListener('contextmenu', e => e.preventDefault());
+  if (b.classList.contains('big')) b.addEventListener('pointermove', e => {      // swipe up while on a thumb button
+    const sw = b.sw; if (!sw || sw.done || e.pointerId !== sw.id) return;
+    const dy = sw.y0 - e.clientY, dx = e.clientX - sw.x0;
+    if (dy > T_SWIPE && dy > 1.5 * Math.abs(dx)) {
+      sw.done = true;
+      if (hidden && !overflag && !helpflag && !jumpflag && !fallflag && !knockedflag) jumpQ = TRUE;
+    }
+  });
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) { held.left = held.right = FALSE; if (hidden && !overflag) show_mouse(); } });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });   // no double-tap zoom
@@ -959,14 +974,16 @@ function buttonArt(size, glyph, face, pressed) {
   if (glyph === 'left' || glyph === 'right') {          // pixel arrow: triangle + stem
     for (let k = 0; k <= 5; k++) for (let d = -k; d <= k; d++) dot(glyph === 'left' ? 5 + k : 15 - k, 10 + d);
     for (let k = 0; k < 4; k++) for (let d = -1; d <= 1; d++) dot(glyph === 'left' ? 11 + k : 9 - k, 10 + d);
-  } else {                                              // jump: big up arrow + tiny "JUMP"
-    for (let k = 0; k <= 7; k++) for (let d = -k; d <= k; d++) dot(12 + d, 3 + k);
-    [...'JUMP'].forEach((ch, n) => { for (let q = 0; q < 15; q++) if (TINY[ch][q] === '1') dot(5 + n * 4 + q % 3, 14 + Math.floor(q / 3)); });
+  } else {                                              // jump: big up arrow + tiny "JUMP", centred for any size
+    const c = Math.round(m), top = Math.round(size * 0.14), K = Math.round(size * 0.29);
+    for (let k = 0; k <= K; k++) for (let d = -k; d <= k; d++) dot(c + d, top + k);
+    const ty = top + K + 3, tx = c - 7;
+    [...'JUMP'].forEach((ch, n) => { for (let q = 0; q < 15; q++) if (TINY[ch][q] === '1') dot(tx + n * 4 + q % 3, ty + Math.floor(q / 3)); });
   }
   return c.toDataURL();
 }
 const ART = {};
-for (const [k, size, face] of [['left', 21, '#dbdbdb'], ['right', 21, '#dbdbdb'], ['jump', 25, '#ffdb00']])
+for (const [k, size, face] of [['left', 21, '#dbdbdb'], ['right', 21, '#dbdbdb'], ['jump', 29, '#ffdb00']])
   ART[k] = [buttonArt(size, k, face, false), buttonArt(size, k, face, true)];
 function paintButtons() {
   document.querySelectorAll('.big').forEach(b => { b.style.backgroundImage = 'url(' + ART[b.dataset.k][b.classList.contains('down') ? 1 : 0] + ')'; });
