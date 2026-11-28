@@ -443,6 +443,41 @@ function ensureAC() {
   return AC;
 }
 
+// ===== iPhone / iPad audio =====
+// 1) iOS only lets a page start audio from a finger *lift* (touchend/pointerup/click), not touch-down,
+//    so unlock on those too, and play a 1-sample silent buffer (the classic iOS unlock).
+// 2) iOS mutes Web Audio when the ring/silent switch is on silent. Safari 17+: declare a "playback"
+//    audio session. Older iOS: loop a silent <audio> element, which switches the session to playback.
+// 3) iOS suspends ("interrupted") audio on app switch / calls: resume on the next touch.
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+let silentEl = null;
+function silentLoop() {
+  if (navigator.audioSession || silentEl) return;
+  try {
+    const n = 4000, buf = new ArrayBuffer(44 + n), v = new DataView(buf), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+    v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    w(36, 'data'); v.setUint32(40, n, true); for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);          // 0.5 s of 8-bit silence
+    silentEl = new Audio(URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+    silentEl.loop = true; silentEl.setAttribute('playsinline', ''); silentEl.volume = 0.01;
+    const p = silentEl.play(); if (p && p.catch) p.catch(() => { silentEl = null; });
+  } catch (e) { silentEl = null; }
+}
+function unlockAudio() {
+  if (!ensureAC()) return;
+  try {
+    if (AC.state !== 'running') { const r = AC.resume(); if (r && r.catch) r.catch(() => {}); }
+    const b = AC.createBuffer(1, 1, 22050), src = AC.createBufferSource();
+    src.buffer = b; src.connect(AC.destination); src.start(0);
+  } catch (e) {}
+  silentLoop();
+}
+['touchend', 'pointerup', 'click', 'keydown'].forEach(t => document.addEventListener(t, unlockAudio, { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => {
+  if (!silentEl) return;
+  try { if (document.hidden) silentEl.pause(); else { const p = silentEl.play(); if (p && p.catch) p.catch(() => {}); } } catch (e) {}
+});
+
 function keyclick() {
   if (!clickOn || !ensureAC()) return;
   try {
