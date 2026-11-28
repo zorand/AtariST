@@ -172,7 +172,7 @@ const draw_jack = (x, y, spr) => { shown = { x, y, spr }; };
 
 // ===== Game logic — a line-by-line port of JUMPING.C =====
 function gameover() {
-  if (!overflag) { overflag = TRUE; gameOverShown = TRUE; show_mouse(); }
+  if (!overflag) { overflag = TRUE; gameOverShown = TRUE; show_mouse(); gameOverSound(); }
   else {
     lives = 4; level = 1;
     if (score > hightscore) { hightscore = score; try { localStorage.setItem('krc.jumpingjack.colour.hi', hightscore); } catch (e) {} }
@@ -480,6 +480,37 @@ function idleSound(kind, v) {
   if (!sfxOn || !AC || !sfxBus || AC.state !== 'running') return;
   try { ENEMY_IDLE[kind](AC.currentTime + 0.01, v); } catch (e) {}
 }
+// Level complete: rising arpeggio landing on a held chord with vibrato and a twinkle (~1.2 s, C major)
+let musicHold = 0;
+function winSound() {
+  if (!sfxOn || !AC || !sfxBus || AC.state !== 'running') return;
+  try {
+    const t = AC.currentTime + 0.02, n = m => hz(m);
+    musicHold = AC.currentTime + 1.4;                                   // let the jingle breathe
+    [72, 76, 79, 84, 79, 84, 88].forEach((m, i) => tone(t + i * 0.07, 0.09, n(m), n(m), 0.55));
+    tone(t + 0.5, 0.65, n(91), n(91), 0.5, 'square', 6, n(91) * 0.01);  // held top note, wobbling
+    tone(t + 0.5, 0.65, n(88), n(88), 0.3, 'square', 6, n(88) * 0.01);
+    tone(t + 0.5, 0.65, n(84), n(84), 0.25, 'triangle');
+    [48, 55, 60].forEach((m, i) => tone(t + i * 0.16, 0.18, n(m), n(m), 0.5));   // bass bounce
+    tone(t + 0.5, 0.6, n(36), n(36), 0.45, 'square');
+    for (let i = 0; i < 5; i++) tone(t + 0.55 + i * 0.09, 0.05, n(100 + (i % 2) * 3), n(100 + (i % 2) * 3), 0.12 * (1 - i / 6), 'triangle');
+    noise(t + 0.5, 0.25, 0.25, 'highpass', 6000);                        // a little cymbal splash
+  } catch (e) {}
+}
+// Game over: slow descending "wah... wah... wah... waaaah", the last note sagging and wobbling
+function gameOverSound() {
+  if (!sfxOn || !AC || !sfxBus || AC.state !== 'running') return;
+  try {
+    const t = AC.currentTime + 0.45, n = m => hz(m);                    // after the final bonk / thud
+    [[64, 0], [63, 0.36], [62, 0.72]].forEach(([m, dt]) => {
+      tone(t + dt, 0.3, n(m) * 1.02, n(m) * 0.97, 0.5, 'square', 4, 3);
+      tone(t + dt, 0.3, n(m - 12), n(m - 12) * 0.97, 0.25, 'triangle');
+    });
+    tone(t + 1.08, 0.9, n(61), n(59), 0.55, 'square', 5, 9);            // final note droops a whole tone
+    tone(t + 1.08, 0.9, n(49), n(47), 0.3, 'triangle', 5, 4);
+    tone(t + 1.08, 1.0, n(37), n(35), 0.4, 'square');                    // low, gloomy bass
+  } catch (e) {}
+}
 function enemySound(kind, v) {
   if (!sfxOn || !AC || !sfxBus || AC.state !== 'running') return;
   try { ENEMY_SFX[kind](AC.currentTime + 0.01, v); } catch (e) {}
@@ -536,7 +567,7 @@ function musicStep(step, t, bus) {
 }
 const musicPlaying = () => musicOn && AC && musicBus && AC.state === 'running' && hidden && !helpflag && !overflag && level > 0;
 setInterval(() => {                                                  // look-ahead scheduler
-  if (!musicPlaying()) { mNextT = 0; return; }
+  if (!musicPlaying() || AC.currentTime < musicHold) { mNextT = 0; return; }
   const now = AC.currentTime;
   if (mNextT < now) mNextT = now + 0.05;
   try { while (mNextT < now + 0.25) { musicStep(mStep, mNextT, musicBus); mStep = (mStep + 1) % SONG_STEPS; mNextT += S16; } } catch (e) {}
@@ -566,7 +597,7 @@ function undo() {
 function tick() {
   if (aboutOpen) return;
   if (helpflag) { jumpQ = FALSE; return; }
-  if (levelend(jack)) setup(++level);
+  if (levelend(jack)) { if (level > 0) winSound(); setup(++level); }
   if (Start) { helpflag = TRUE; Start = FALSE; return; }
   if (!hidden) { jumpQ = FALSE; mxold = mx; return; }
 
