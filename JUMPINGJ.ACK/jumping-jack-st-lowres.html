@@ -164,7 +164,7 @@ let monsternumber = 0, MONSTEP = 1, monsterstepnum = 0;
 let level = 0, lives = 4, score = 0, hightscore = 0;
 let walk = 0, mx = SW / 2, mxold = SW / 2, Start = TRUE;
 let shown = { x: jack.x, y: jack.y, spr: stand };   // what draw_jack last put on screen
-let gameOverShown = FALSE, aboutOpen = FALSE, knockCause = 'bonk', knockStarted = FALSE;
+let gameOverAt = 0, gameOverShown = FALSE, aboutOpen = FALSE, knockCause = 'bonk', knockStarted = FALSE;
 try { hightscore = +localStorage.getItem('krc.jumpingjack.colour.hi') || 0; } catch (e) {}
 
 const Rand = n => Math.floor(Math.random() * n);
@@ -172,7 +172,7 @@ const draw_jack = (x, y, spr) => { shown = { x, y, spr }; };
 
 // ===== Game logic — a line-by-line port of JUMPING.C =====
 function gameover() {
-  if (!overflag) { overflag = TRUE; gameOverShown = TRUE; show_mouse(); gameOverSound(); }
+  if (!overflag) { overflag = TRUE; gameOverShown = TRUE; gameOverAt = performance.now() + 1500; show_mouse(); gameOverSound(); }
   else {
     lives = 4; level = 1;
     if (score > hightscore) { hightscore = score; try { localStorage.setItem('krc.jumpingjack.colour.hi', hightscore); } catch (e) {} }
@@ -793,14 +793,15 @@ function drawPlayfield() {
   ptext('HI', 120, ty, L);    ptext(pad(hightscore, 6), 138, ty, V);
   ptext('SCORE', 208, ty, L); ptext(pad(score, 6), 244, ty, V);
 
-  if (gameOverShown) {
+  if (gameOverShown && performance.now() >= gameOverAt) {
     const w = 9 * 12, x = Math.floor((SW - w) / 2), y = 82;
     g.fillStyle = '#000'; g.fillRect(x - 6, y - 6, w + 10, 26);
     g.fillStyle = '#fff'; g.fillRect(x - 5, y - 5, w + 8, 24);
     ptext('GAME OVER', x, y, '#db0000', 2);
   }
   if (!hidden && !overflag && !helpflag && level > 0) ptext('PAUSED', SW / 2 - 18, 4, '#db0000');
-  if (helpflag) g.drawImage(helpCanvas, Math.floor((SW - 240) / 2), Math.floor((GROUND - 156) / 2));
+  // splash sits at the top so Jack (standing on the ground) stays fully visible below it
+  if (helpflag) g.drawImage(helpCanvas, Math.floor((SW - 240) / 2), Math.max(0, JBOT - 156 - 3));
 }
 
 function render() { drawPlayfield(); }
