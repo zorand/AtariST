@@ -10,4 +10,4 @@ Jumping Jack V0.9
 (C) Januar 1993. by Zoran Dimitrijevic
 
 # Check out the Claude's clone:
-See the [web version](jumping-jack-st.html).
+▶ [Play in your browser](https://zorand.github.io/AtariST/JUMPINGJ.ACK/jumping-jack-st.html)
