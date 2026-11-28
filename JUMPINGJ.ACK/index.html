@@ -1,14 +1,84 @@
 <!DOCTYPE html>
-<html lang="sr"><head><meta charset="utf-8">
+<html lang="sr">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Skakutavi Mrbin — KRC Games 1993 / 2026</title>
 <style>
- body{background:#111;color:#ddd;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;max-width:640px;margin:40px auto;padding:0 16px}
- a{color:#ffdb00} h1{font-size:20px;color:#fff}
-</style></head><body>
-<h1>Skakutavi Mrbin</h1>
-<p>Jan 1993 Atari ST game by Zoran Dimitrijević (MrBin on Sezam BBS), remade in November 2026.</p>
-<p>▶ <a href="2026-skakutavi-mrbin-atariST-lowres.html">Play the 2026 colour version</a> — 320×200, music and sound, works on phones</p>
-<p>▶ <a href="jumping-jack-st.html">Play the 1993 version</a> — monochrome ST high-res, the original game logic</p>
-<p>Source and the original 1993 Turbo C code: <a href="https://github.com/zorand/AtariST">github.com/zorand/AtariST</a></p>
-</body></html>
+  html,body{margin:0;background:#0b0b0b;color:#d6d6d6}
+  body{display:flex;justify-content:center;padding:24px 8px 40px}
+  .term{background:#000;border:2px solid #333;box-shadow:0 0 30px #000;padding:18px 20px;max-width:100%;box-sizing:border-box}
+  /* size the font so the widest line (~80 columns = 48em) always fits the screen */
+  pre{margin:0;font-family:"DejaVu Sans Mono",Menlo,Consolas,"Courier New",monospace;line-height:1.45;
+      font-size:clamp(6px,calc((100vw - 52px) / 48.5),15px);white-space:pre;overflow-x:auto}
+  @media (max-width:600px){ body{padding:12px 4px 24px} .term{padding:10px 8px;border-width:1px} }
+  a{color:#ffdb00;text-decoration:none;border-bottom:1px dotted #ffdb00}
+  a:hover{background:#ffdb00;color:#000}
+  .dim{color:#7a7a7a} .hd{color:#7fd4ff} .me{color:#9dff8a} .big{color:#fff;font-weight:bold}
+  .cur{display:inline-block;width:.6em;background:#d6d6d6;animation:b 1s steps(1) infinite}
+  @keyframes b{50%{opacity:0}}
+</style>
+</head>
+<body>
+<div class="term"><pre><span class="dim">CONNECT 2400
+Connected to Sezam at 2400/ARQ   Časopis "Računari" - Beograd
+Username: mrbin
+Password: ********
+mrbin, dobrodošli na Sezam!</span>
+
+<span class="dim">»</span> read atari.2 soft.etc 538
+
+<span class="hd"><a href="https://oldsezam.net/Conference/ATARI.2/soft.etc">ATARI.2  soft.etc.538</a>                                   <span class="me">mrbin</span>, 19 Jan 93</span>
+<span class="dim">-------------------------------------------------------------------------</span>
+Možda će vam se svideti moja verzija čuvenog Jumping Jack-a. Iako ima
+dosta bug-ova, malo treperi, nije ista kao na Spectrum-u, može da se
+igra i radi u prozoru. Ako se smilujete i pošaljete source za sviranje
+semplova možda ću napraviti od ovoga lepu igricu.
+
+Jumping Jack je pisan u Turbo C-u, korišćene su samo GEM rutine za
+ispis na ekran, ali za sada radi samo u mono režimu.
+
+                                                             jumping.lzh
+<span class="dim">=========================================================================</span>
+
+<span class="dim">»</span> read next
+
+<span class="hd">ATARI.2  soft.etc.2026                 <span class="me">mrbin</span>, 28 Nov 26  -&gt; #538, <span class="me">mrbin</span></span>
+<span class="dim">-------------------------------------------------------------------------</span>
+<span class="dim">-&gt; Ako se smilujete i pošaljete source za sviranje semplova možda ću
+-&gt; napraviti od ovoga lepu igricu.</span>
+
+Prošlo je 33 godine, ali obećanje je obećanje :)
+
+Igrica se sada zove <span class="big">"Skakutavi Mrbin"</span> i konačno ima sve što sam tada
+tražio - i još malo preko toga:
+
+  * <span class="big">KOLOR!</span>  320 x 200, kao ST low-res (nije više samo mono!)
+  * <span class="big">MUZIKA!</span> originalna tema u stilu YM2149 - 3 kanala + bubnjevi
+  * <span class="big">ZVUK!</span>   duh, disketa, makaze i kanta za đubre - svako ima svoj zvuk;
+            "bonk" kad udariš glavom, "tup" kad padneš, zvezdice,
+            fanfare za pređen nivo i tužno "waaah" za GAME OVER
+  * TOS keyclick na tastere, baš kao na pravom ST-u
+  * radi u browseru, čak i na telefonu (swipe za skok, levoruki mod)
+
+Sprajtovi su originalni iz 1993. (JUMPING.H) - samo su dobili boje.
+
+Source za sviranje semplova sam na kraju ipak dobio - od Claude-a
+(Anthropic-ov AI), koji je napravio sve zvukove i muziku u duhu
+starog YM2149 čipa. Hvala, Claude! :)
+
+Hvala i lanik-u na prvoj recenziji, istog dana 19 Jan 93 - treptanje
+meni-linije je konačno rešeno (nema više menija ;)
+
+Igra se ovde:
+  ▶ <a href="2026-skakutavi-mrbin-atariST-lowres.html">Skakutavi Mrbin (2026)</a>  - kolor, 320 x 200, muzika i zvuk
+  ▶ <a href="jumping-jack-st.html">Jumping Jack (1993)</a>     - original, mono ST high-res
+Source (i original iz 1993.):
+  <a href="https://github.com/zorand/AtariST">https://github.com/zorand/AtariST</a>
+
+Pozdrav, <span class="me">mrbin</span>
+<span class="dim">=========================================================================</span>
+
+<span class="dim">»</span> <span class="cur">&nbsp;</span></pre></div>
+</body>
+</html>
