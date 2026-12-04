@@ -49,19 +49,32 @@
     #app #ctl-jump, #app #ctl-move, #app.lefty #ctl-jump, #app.lefty #ctl-move{padding:0 12px}
     .hint{display:none}
   }
+  /* full screen: on a desktop (mouse + keyboard) drop the thumb controls and hint so the screen gets all the room */
+  @media (hover:hover) and (pointer:fine){
+    #app.fs{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top" "game"}
+    #app.fs .ctl, #app.fs .hint{display:none}
+    #app.fs #game{align-items:center;padding-top:0}
+  }
+  @media (max-width:520px){#top button[data-k="fs"] .lbl{display:none}}   /* icon only, so the top bar stays one row */
+  @media (min-width:361px) and (max-width:430px){#top{gap:4px} #top button{padding:7px 4px}}
+  #toast{position:fixed;left:50%;top:calc(48px + env(safe-area-inset-top));transform:translateX(-50%);max-width:calc(100% - 32px);
+         box-sizing:border-box;padding:8px 12px;background:#ddd;color:#000;border:2px solid #000;font:12px monospace;text-align:center;
+         pointer-events:none;opacity:0;transition:opacity .3s}
+  #toast.on{opacity:1}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="top">
-    <button data-k="undo">⏸ PAUSE</button><button data-k="help">HELP</button><button data-k="click">CLICK ✓</button><button data-k="sfx">SFX ✓</button><button data-k="music">MUSIC ✓</button><button data-k="hand">HAND: R</button>
+    <button data-k="undo">⏸ PAUSE</button><button data-k="help">HELP</button><button data-k="click">CLICK ✓</button><button data-k="sfx">SFX ✓</button><button data-k="music">MUSIC ✓</button><button data-k="hand">HAND: R</button><button data-k="fs" title="Full screen (F)" aria-label="Full screen">⛶<span class="lbl"> FULL</span></button>
   </div>
   <div id="game"><canvas id="st" width="320" height="200"></canvas></div>
   <div id="ctl-jump" class="ctl"><button class="big jump" data-k="jump" aria-label="Jump"></button></div>
   <div id="ctl-move" class="ctl"><button class="big" data-k="left" aria-label="Left"></button><button class="big" data-k="right" aria-label="Right"></button></div>
   <div class="hint">Left: O N 7 ← · Right: P M 9 → · Jump: Space 8 Enter ↑ / right mouse · Mouse moves walk<br>
-  HELP = H or F1 · PAUSE = Esc (also restarts after game over) · Touch: drag ←/→ anywhere to walk, swipe ↑ anywhere to jump</div>
+  FULL SCREEN = F · HELP = H or F1 · PAUSE = Esc (also restarts after game over) · Touch: drag ←/→ anywhere to walk, swipe ↑ anywhere to jump</div>
 </div>
+<div id="toast"></div>
 
 <script>
 'use strict';
@@ -749,6 +762,7 @@ addEventListener('keydown', e => {
   const k = e.key;
   ensureAC();
   if (!NO_CLICK.has(k) && !e.metaKey) keyclick();   // TOS clicks on every key make, repeats included
+  if ((k === 'f' || k === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) { if (!e.repeat) toggleFullscreen(); e.preventDefault(); return; }
   if (aboutOpen) { if (k === 'Enter' || k === 'Escape' || k === ' ') { aboutOpen = FALSE; e.preventDefault(); } return; }
   if (k === 'h' || k === 'H' || k === 'F1' || k === 'Help') { toggleHelp(); e.preventDefault(); return; }
   if (k === 'Escape' || k === 'u' || k === 'U' || k === 'Undo') { undo(); e.preventDefault(); return; }
@@ -823,6 +837,7 @@ document.querySelectorAll('#app button[data-k]').forEach(b => {
     if (k === 'hand') { lefty = !lefty; appEl.classList.toggle('lefty', lefty); updateLabels(); fit();
       try { localStorage.setItem('krc.jumpingjack.lefty', lefty ? '1' : '0'); } catch (err) {} return; }
     if (k === 'help') { keyclick(); if (!aboutOpen) toggleHelp(); return; }
+    if (k === 'fs') { keyclick(); return; }        // toggled on 'click': a touch pointerdown doesn't count as a user gesture
     if (k === 'music') { musicOn = !musicOn; b.textContent = musicOn ? 'MUSIC ✓' : 'MUSIC ✗';
       try { localStorage.setItem('krc.jumpingjack.music', musicOn ? '1' : '0'); } catch (err) {} return; }
     if (k === 'sfx') { sfxOn = !sfxOn; b.textContent = sfxOn ? 'SFX ✓' : 'SFX ✗';
@@ -853,6 +868,42 @@ document.querySelectorAll('#app button[data-k]').forEach(b => {
     }
   });
 });
+// ===== Full screen =====
+// Fullscreen API on the whole page (the layout reflows and fit() re-picks the integer scale via ResizeObserver).
+// iPhone Safari has no element fullscreen: there the button just suggests Add to Home Screen (the page already
+// fills the viewport), and it is removed when already running from the home screen.
+const docEl = document.documentElement;
+const fsSupported = !!(docEl.requestFullscreen || docEl.webkitRequestFullscreen) && document.fullscreenEnabled !== false && document.webkitFullscreenEnabled !== false;
+const fsElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const standalone = matchMedia('(display-mode:standalone), (display-mode:fullscreen)').matches || navigator.standalone === true;
+let toastTimer = 0;
+function toast(msg) {
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3500);
+}
+function fsChanged() {
+  const on = !!fsElement();
+  appEl.classList.toggle('fs', on);
+  const b = document.querySelector('#app button[data-k="fs"]');
+  if (b) { b.querySelector('.lbl').textContent = on ? ' EXIT' : ' FULL'; b.title = on ? 'Exit full screen (F / Esc)' : 'Full screen (F)'; }
+  fit();
+}
+function toggleFullscreen() {
+  if (fsSupported) {
+    if (fsElement()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else {
+      const r = (docEl.requestFullscreen || docEl.webkitRequestFullscreen).call(docEl, { navigationUI: 'hide' });
+      if (r && r.catch) r.catch(() => toast('Full screen was blocked by the browser'));
+    }
+    return;
+  }
+  toast('For full screen: Share → Add to Home Screen');
+}
+document.addEventListener('fullscreenchange', fsChanged); document.addEventListener('webkitfullscreenchange', fsChanged);
+{ const b = document.querySelector('#app button[data-k="fs"]');
+  if (b) { if (standalone && !fsSupported) b.remove();          // iOS home-screen app: already full screen
+           else b.addEventListener('click', toggleFullscreen); } }
+
 document.addEventListener('visibilitychange', () => { if (document.hidden) { held.left = held.right = FALSE; if (hidden && !overflag) show_mouse(); } });
 document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });   // no double-tap zoom
 
