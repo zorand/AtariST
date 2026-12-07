@@ -95,7 +95,7 @@ unos_pod(char *filename){
    fscanf(input, "%d", &M);
    if(N<1 || M<1 || h<=0 || k<=0){
       fclose(input);
-      fputs(stderr, "Greska u unosu!");
+      fputs("Greska u unosu!\n", stderr);
       exit(-1);
    }
    memalloc(N,M);
@@ -122,8 +122,9 @@ kon_razlike(){
 
 /* Funkcija za racunanje faktorijela */
 
-int fakt(int n){
-   int i,f=1;
+double fakt(int n){
+   int i;
+   double f=1;
 
    for(i=1;i<=n;i++) f*=i;
    return f;
@@ -151,8 +152,7 @@ koef(){
    int i,j,m,n,znak,NM;
    double c=1,c1;
 
-   if(N<M) NM=(M-1)*(M-1);
-   else NM=(N-1)*(N-1);
+   NM=N+M-2;
 
    for(i=0;i<M;i++)
       for(j=0;j<N-i;j++) p[i][j]=0;
